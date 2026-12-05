@@ -25,7 +25,12 @@
             here so every worker inherits it.
         -->
         <ini name="memory_limit" value="1G"/>
-        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <!--
+            In-memory maintenance mode per worker. The `file` driver writes a
+            shared `storage/framework/down`, causing ErrorLocaleTest to 503
+            sibling parallel workers.
+        -->
+        <env name="APP_MAINTENANCE_DRIVER" value="array"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
