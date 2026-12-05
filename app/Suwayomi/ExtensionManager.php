@@ -148,6 +148,53 @@ class ExtensionManager
     }
 
     /**
+     * @param  array<int, string>  $sourceNames
+     * @return Collection<string, non-empty-list<array<string, mixed>>>
+     *
+     * @throws SuwayomiException
+     */
+    public function catalogueForNames(array $sourceNames): Collection
+    {
+        $names = array_values(array_unique(array_filter(
+            $sourceNames,
+            static fn (string $name): bool => $name !== '',
+        )));
+
+        $names = array_slice($names, 0, self::PACKAGE_QUERY_LIMIT);
+        $found = [];
+
+        foreach (array_chunk($names, self::PACKAGE_QUERY_CHUNK) as $chunk) {
+            $data = $this->gateway->execute(
+                'query ExtensionNames($first: Int, $filter: ExtensionFilterInput) {
+                    extensions(first: $first, filter: $filter) {
+                        nodes { pkgName name lang versionName storeIndexUrl }
+                    }
+                }',
+                [
+                    'first' => self::PACKAGE_QUERY_LIMIT,
+                    'filter' => ['and' => [['name' => ['inInsensitive' => $chunk]]]],
+                ],
+            );
+
+            /** @var array<int, array<string, mixed>> $nodes */
+            $nodes = $data['extensions']['nodes'] ?? [];
+
+            foreach ($nodes as $node) {
+                $name = $node['name'] ?? null;
+                $package = $node['pkgName'] ?? null;
+
+                if (! is_string($name) || $name === '' || ! is_string($package) || $package === '') {
+                    continue;
+                }
+
+                $found[strtolower($name)][] = $node;
+            }
+        }
+
+        return collect($found);
+    }
+
+    /**
      * How many extensions match, so the UI can page without loading the catalogue.
      *
      * @param  array<string, mixed>  $filters

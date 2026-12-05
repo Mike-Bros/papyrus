@@ -243,6 +243,41 @@ final class ProtoBuffer
     }
 
     /**
+     * Read every integer in a repeated varint field (packed or unpacked).
+     *
+     * @return list<int>
+     *
+     * @throws MalformedProto
+     */
+    public static function integers(string $bytes, int $number): array
+    {
+        $values = [];
+
+        foreach (self::fields($bytes) as $key => [$wire, $value]) {
+            if ($key !== $number) {
+                continue;
+            }
+
+            if ($wire === self::WIRE_VARINT && is_int($value)) {
+                $values[] = $value;
+
+                continue;
+            }
+
+            if ($wire === self::WIRE_BYTES && is_string($value)) {
+                $offset = 0;
+                $length = strlen($value);
+
+                while ($offset < $length) {
+                    $values[] = self::varint($value, $offset, $length);
+                }
+            }
+        }
+
+        return $values;
+    }
+
+    /**
      * Read a flag that is true when present and non-zero.
      *
      * This exists because the obvious expression is wrong in the direction that matters.

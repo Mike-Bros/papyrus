@@ -13,6 +13,7 @@ use App\Suwayomi\SuwayomiException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FakeStoreHostResolver;
 use Tests\Support\MintsTokens;
 use Tests\TestCase;
@@ -514,5 +515,151 @@ class ExtensionManagerTest extends TestCase
         $this->expectException(MissingOwnerException::class);
 
         UserExtensionStore::create(['extension_store_id' => $store->id, 'trusted_at' => now()]);
+    }
+
+    /**
+     * @return array<string, array{
+     *     input: list<string>,
+     *     nodes: list<array<string, mixed>>,
+     *     expectedRequests: int,
+     *     expectedSentNames: list<string>,
+     *     expectedPackagesByKey: array<string, list<string>>
+     * }>
+     */
+    public static function catalogueForNamesCases(): array
+    {
+        return [
+            'empty input sends no query' => [
+                'input' => [],
+                'nodes' => [],
+                'expectedRequests' => 0,
+                'expectedSentNames' => [],
+                'expectedPackagesByKey' => [],
+            ],
+            'empty strings only send no query' => [
+                'input' => ['', ''],
+                'nodes' => [],
+                'expectedRequests' => 0,
+                'expectedSentNames' => [],
+                'expectedPackagesByKey' => [],
+            ],
+            'standard real-shaped Keiyoushi sources are grouped by lower-cased name' => [
+                'input' => ['MangaDex', 'Asura Scans', 'Weeb Central', 'Kagane'],
+                'nodes' => [
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.all.mangadex', 'name' => 'MangaDex', 'lang' => 'all', 'versionName' => '1.4.210', 'storeIndexUrl' => 'https://example.test/index.pb'],
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.en.asurascans', 'name' => 'Asura Scans', 'lang' => 'en', 'versionName' => '1.4.77', 'storeIndexUrl' => 'https://example.test/index.pb'],
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.en.weebcentral', 'name' => 'Weeb Central', 'lang' => 'en', 'versionName' => '1.4.12', 'storeIndexUrl' => 'https://example.test/index.pb'],
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.all.kagane', 'name' => 'Kagane', 'lang' => 'all', 'versionName' => '1.4.9', 'storeIndexUrl' => 'https://example.test/index.pb'],
+                ],
+                'expectedRequests' => 1,
+                'expectedSentNames' => ['MangaDex', 'Asura Scans', 'Weeb Central', 'Kagane'],
+                'expectedPackagesByKey' => [
+                    'mangadex' => ['eu.kanade.tachiyomi.extension.all.mangadex'],
+                    'asura scans' => ['eu.kanade.tachiyomi.extension.en.asurascans'],
+                    'weeb central' => ['eu.kanade.tachiyomi.extension.en.weebcentral'],
+                    'kagane' => ['eu.kanade.tachiyomi.extension.all.kagane'],
+                ],
+            ],
+            'duplicates and blank names are stripped before querying' => [
+                'input' => ['MangaDex', '', 'MangaDex', 'Kagane'],
+                'nodes' => [
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.all.mangadex', 'name' => 'MangaDex', 'lang' => 'all', 'versionName' => '1.4.210', 'storeIndexUrl' => 'https://example.test/index.pb'],
+                ],
+                'expectedRequests' => 1,
+                'expectedSentNames' => ['MangaDex', 'Kagane'],
+                'expectedPackagesByKey' => [
+                    'mangadex' => ['eu.kanade.tachiyomi.extension.all.mangadex'],
+                ],
+            ],
+            'multiple languages and multiple stores sharing a name are preserved together' => [
+                'input' => ['asura scans', 'MANGADEX'],
+                'nodes' => [
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.en.asurascans', 'name' => 'Asura Scans', 'lang' => 'en', 'versionName' => '1.4.77', 'storeIndexUrl' => 'https://store-a.test/index.pb'],
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.tr.asurascans', 'name' => 'Asura Scans', 'lang' => 'tr', 'versionName' => '1.4.11', 'storeIndexUrl' => 'https://store-a.test/index.pb'],
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.all.mangadex', 'name' => 'MangaDex', 'lang' => 'all', 'versionName' => '1.4.210', 'storeIndexUrl' => 'https://store-a.test/index.pb'],
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.all.mangadex', 'name' => 'MangaDex', 'lang' => 'all', 'versionName' => '1.4.210', 'storeIndexUrl' => 'https://store-b.test/index.pb'],
+                ],
+                'expectedRequests' => 1,
+                'expectedSentNames' => ['asura scans', 'MANGADEX'],
+                'expectedPackagesByKey' => [
+                    'asura scans' => [
+                        'eu.kanade.tachiyomi.extension.en.asurascans',
+                        'eu.kanade.tachiyomi.extension.tr.asurascans',
+                    ],
+                    'mangadex' => [
+                        'eu.kanade.tachiyomi.extension.all.mangadex',
+                        'eu.kanade.tachiyomi.extension.all.mangadex',
+                    ],
+                ],
+            ],
+            'malformed nodes missing name or pkgName are ignored cleanly' => [
+                'input' => ['MangaDex'],
+                'nodes' => [
+                    ['pkgName' => '', 'name' => 'MangaDex', 'lang' => 'all'],
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.all.noname', 'name' => '', 'lang' => 'all'],
+                    ['pkgName' => null, 'name' => 'MangaDex', 'lang' => 'all'],
+                    ['pkgName' => 'eu.kanade.tachiyomi.extension.all.mangadex', 'name' => 'MangaDex', 'lang' => 'all'],
+                ],
+                'expectedRequests' => 1,
+                'expectedSentNames' => ['MangaDex'],
+                'expectedPackagesByKey' => [
+                    'mangadex' => ['eu.kanade.tachiyomi.extension.all.mangadex'],
+                ],
+            ],
+            'dead or unknown source names return empty collection' => [
+                'input' => ['MangaSee', 'Comick', 'FlameScans.lol'],
+                'nodes' => [],
+                'expectedRequests' => 1,
+                'expectedSentNames' => ['MangaSee', 'Comick', 'FlameScans.lol'],
+                'expectedPackagesByKey' => [],
+            ],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $input
+     * @param  list<array<string, mixed>>  $nodes
+     * @param  list<string>  $expectedSentNames
+     * @param  array<string, list<string>>  $expectedPackagesByKey
+     */
+    #[DataProvider('catalogueForNamesCases')]
+    public function test_catalogue_for_names_queries_and_groups_matches(
+        array $input,
+        array $nodes,
+        int $expectedRequests,
+        array $expectedSentNames,
+        array $expectedPackagesByKey,
+    ): void {
+        $this->fakeSuwayomi([
+            'catch' => static fn (string $q): bool => str_contains($q, 'query ExtensionNames'),
+            'respond' => Http::response(['data' => ['extensions' => ['nodes' => $nodes]]]),
+        ]);
+
+        $result = app(ExtensionManager::class)->catalogueForNames($input);
+
+        $this->assertCount(
+            $expectedRequests,
+            $this->sent,
+            'catalogueForNames should send a GraphQL request only when non-empty names remain',
+        );
+
+        if ($expectedRequests > 0) {
+            $sentNames = $this->lastFilter()['and'][0]['name']['inInsensitive'] ?? [];
+            $this->assertSame(
+                $expectedSentNames,
+                $sentNames,
+                'catalogueForNames should send deduplicated non-empty names via inInsensitive filter',
+            );
+        }
+
+        $actualPackagesByKey = $result
+            ->map(static fn (array $group): array => array_column($group, 'pkgName'))
+            ->all();
+
+        $this->assertSame(
+            $expectedPackagesByKey,
+            $actualPackagesByKey,
+            'returned nodes should be keyed by lower-cased name with malformed rows skipped',
+        );
     }
 }

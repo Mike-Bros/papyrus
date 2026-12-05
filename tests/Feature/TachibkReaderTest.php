@@ -4,7 +4,11 @@ namespace Tests\Feature;
 
 use App\Import\BackupReaders;
 use App\Import\ImportRefused;
+use App\Import\Tachibk\ProtoBuffer;
 use App\Import\Tachibk\TachibkReader;
+use App\Import\Tachibk\TachibkSchema;
+use App\Import\Tachibk\TachibkStream;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\BuildsTachibkBackups;
 use Tests\TestCase;
 use ZipArchive;
@@ -171,7 +175,7 @@ class TachibkReaderTest extends TestCase
         $naruto = $backup->series->firstWhere('title', 'Naruto');
 
         $this->assertNotNull($naruto, 'the longer shelf should be found by its title');
-        $this->assertSame('rSmmf', $naruto->url);
+        $this->assertSame('/rSmmf', $naruto->url, 'series urls should be normalised to match TachimangaReader');
         $this->assertSame(5, $naruto->chapters->count());
     }
 
@@ -290,22 +294,40 @@ class TachibkReaderTest extends TestCase
         $this->assertSame('Atsumaru', $sources->get($this->largeSourceId)->name);
     }
 
-    /**
-     * Every timestamp in the file is within 91 seconds of when the backup was taken.
-     *
-     * So they are the exporter's clock and not the moments a reader added or read anything.
-     * Importing them would put a real looking date on every series, all of it the day the
-     * backup happened to be made.
-     */
-    public function test_the_exporters_own_timestamps_are_not_imported_as_dates(): void
+    public function test_sync_and_fetch_timestamps_are_not_imported_as_reader_dates(): void
+    {
+        $chapter = $this->bytesField(TachibkSchema::CHAPTER_URL, '/rSmmf/ch-1')
+            .$this->bytesField(TachibkSchema::CHAPTER_NAME, 'Chapter 1')
+            .$this->varintField(TachibkSchema::CHAPTER_MILLIS, 1_791_653_550_000);
+
+        $series = $this->varintField(TachibkSchema::SERIES_SOURCE, $this->largeSourceId)
+            .$this->bytesField(TachibkSchema::SERIES_URL, '/rSmmf')
+            .$this->bytesField(TachibkSchema::SERIES_TITLE, 'Sync Timestamp Only')
+            .$this->varintField(TachibkSchema::SERIES_SECONDS, 1_791_653_554)
+            .$this->bytesField(TachibkSchema::SERIES_CHAPTER, $chapter);
+
+        $this->built = (string) $this->temporaryFile('papyrus-tachibk-sync-ts-');
+        TachibkStream::write($this->built, $this->bytesField(TachibkSchema::BACKUP_SERIES, $series));
+
+        $entry = $this->reader()->read($this->built)->series->sole();
+
+        $this->assertNull($entry->addedAt, 'lastModifiedAt (field 106) must not be imported as addedAt');
+        $this->assertNull($entry->lastReadAt, 'dateFetch (chapter field 7) must not be imported as lastReadAt');
+    }
+
+    public function test_it_reads_added_at_last_read_at_and_resume_pointer_from_backup_fields(): void
     {
         $this->withExporterTimestamps = true;
         $this->built = $this->buildTachibkBackup();
 
         $naruto = $this->reader()->read($this->built)->series->firstWhere('title', 'Naruto');
 
-        $this->assertNull($naruto->addedAt, 'the exporter run time is not when the reader added this');
-        $this->assertNull($naruto->lastReadAt, 'the exporter run time is not when the reader read it');
+        $this->assertNotNull($naruto, 'Naruto should be present in the backup');
+        $this->assertNotNull($naruto->addedAt, 'dateAdded in field 13 should populate addedAt');
+        $this->assertSame(1791653554, $naruto->addedAt->getTimestamp(), 'addedAt should decode the millisecond epoch');
+        $this->assertNotNull($naruto->lastReadAt, 'BackupHistory.lastRead should populate lastReadAt');
+        $this->assertSame(1791653562, $naruto->lastReadAt->getTimestamp(), 'lastReadAt should decode the latest history entry');
+        $this->assertNotNull($naruto->backupResumeChapterId, 'latest history entry matching a chapter url should set the resume pointer');
     }
 
     /**
@@ -505,5 +527,232 @@ class TachibkReaderTest extends TestCase
         $this->assertContains(700.5, $numbers, 'a fixed32 read the wrong way round reads as zero');
         $this->assertContains(686.5, $numbers);
         $this->assertContains(699.0, $numbers);
+    }
+
+    /**
+     * @return array<string, array{bytes: string, expected: list<int>}>
+     */
+    public static function repeatedIntegerEncodingCases(): array
+    {
+        $encodeVarint = static function (int $v): string {
+            $out = '';
+            do {
+                $b = $v & 0x7F;
+                $v >>= 7;
+                if ($v !== 0) {
+                    $b |= 0x80;
+                }
+                $out .= chr($b);
+            } while ($v !== 0);
+
+            return $out;
+        };
+
+        $varint = static fn (int $field, int $value): string => $encodeVarint(($field << 3) | ProtoBuffer::WIRE_VARINT)
+            .$encodeVarint($value);
+
+        $packed = static function (int $field, array $values) use ($encodeVarint): string {
+            $inner = '';
+            foreach ($values as $v) {
+                $inner .= $encodeVarint($v);
+            }
+
+            return $encodeVarint(($field << 3) | ProtoBuffer::WIRE_BYTES)
+                .$encodeVarint(strlen($inner))
+                .$inner;
+        };
+
+        return [
+            'empty message' => [
+                'bytes' => '',
+                'expected' => [],
+            ],
+            'unpacked single zero order' => [
+                'bytes' => $varint(TachibkSchema::SERIES_CATEGORY_ORDER, 0),
+                'expected' => [0],
+            ],
+            'unpacked multiple orders' => [
+                'bytes' => $varint(TachibkSchema::SERIES_CATEGORY_ORDER, 0)
+                    .$varint(TachibkSchema::SERIES_CATEGORY_ORDER, 2)
+                    .$varint(TachibkSchema::SERIES_CATEGORY_ORDER, 4),
+                'expected' => [0, 2, 4],
+            ],
+            'packed proto3 orders' => [
+                'bytes' => $packed(TachibkSchema::SERIES_CATEGORY_ORDER, [1, 4, 150]),
+                'expected' => [1, 4, 150],
+            ],
+            'mixed unpacked and unrelated field' => [
+                'bytes' => $varint(1, 999)
+                    .$varint(TachibkSchema::SERIES_CATEGORY_ORDER, 3)
+                    .$packed(TachibkSchema::SERIES_CATEGORY_ORDER, [5, 6]),
+                'expected' => [3, 5, 6],
+            ],
+        ];
+    }
+
+    /**
+     * @param  list<int>  $expected
+     */
+    #[DataProvider('repeatedIntegerEncodingCases')]
+    public function test_proto_buffer_reads_both_packed_and_unpacked_repeated_integers(string $bytes, array $expected): void
+    {
+        $this->assertSame(
+            $expected,
+            ProtoBuffer::integers($bytes, TachibkSchema::SERIES_CATEGORY_ORDER),
+            'repeated varint fields must decode identically whether packed or unpacked',
+        );
+    }
+
+    /**
+     * @return array<string, array{raw: int, expectedTimestamp: ?int}>
+     */
+    public static function timestampBoundaryCases(): array
+    {
+        return [
+            'zero is omitted' => ['raw' => 0, 'expectedTimestamp' => null],
+            '1970 epoch in ms is ignored' => ['raw' => 1_000, 'expectedTimestamp' => null],
+            '1999 date in ms is ignored' => ['raw' => 946_684_799_000, 'expectedTimestamp' => null],
+            '2024 date in ms is accepted' => ['raw' => 1_718_409_600_000, 'expectedTimestamp' => 1_718_409_600],
+            '2024 date in seconds is accepted' => ['raw' => 1_718_409_600, 'expectedTimestamp' => 1_718_409_600],
+        ];
+    }
+
+    #[DataProvider('timestampBoundaryCases')]
+    public function test_date_added_respects_plausible_timestamp_boundaries(int $raw, ?int $expectedTimestamp): void
+    {
+        $series = $this->varintField(TachibkSchema::SERIES_SOURCE, $this->largeSourceId)
+            .$this->bytesField(TachibkSchema::SERIES_URL, '/manga/boundary')
+            .$this->bytesField(TachibkSchema::SERIES_TITLE, 'Boundary Test')
+            .$this->varintField(TachibkSchema::SERIES_MILLIS, $raw);
+
+        $this->built = (string) $this->temporaryFile('papyrus-tachibk-ts-');
+        TachibkStream::write($this->built, $this->bytesField(TachibkSchema::BACKUP_SERIES, $series));
+
+        $entry = $this->reader()->read($this->built)->series->sole();
+
+        $this->assertSame(
+            $expectedTimestamp,
+            $entry->addedAt?->getTimestamp(),
+            'dateAdded should decode valid epochs and ignore zero or pre-2000 values',
+        );
+    }
+
+    public function test_it_reads_the_clean_mihon_fixture_with_full_parity(): void
+    {
+        $fixture = base_path('tests/Fixtures/mihon-clean.tachibk');
+        $backup = $this->reader()->read($fixture);
+        $summary = $backup->summary();
+
+        $this->assertSame('tachibk', $summary['format']);
+        $this->assertNull($summary['schema_version'], 'tachibk declares no schema version');
+        $this->assertSame(7, $summary['series_in_file'], 'totalInFile includes both library and non-library entries');
+        $this->assertSame(5, $summary['library_series'], 'favorite=0 browse-history entries must be excluded from the shelf');
+        $this->assertSame(3, $summary['categories'], 'all three SFW shelves should be carried across');
+        $this->assertSame(1, $summary['chapters_bookmarked'], 'chapter bookmark flag (field 5) should be read');
+        $this->assertSame(5, $summary['series_with_resume'], 'all five library series have history pointing to a chapter');
+
+        $this->assertSame(['Manwa', 'Manga', 'Finished'], $backup->categories->keys()->all());
+        $this->assertSame(2, $backup->categories->get('Manwa')->count(), 'Manwa should hold Infinite Mage and Omniscient Reader');
+        $this->assertSame(2, $backup->categories->get('Manga')->count(), 'Manga should hold Fire Force and So I am a Spider');
+        $this->assertSame(1, $backup->categories->get('Finished')->count(), 'Finished should hold The Greatest Estate Developer');
+
+        $sourcesById = $backup->sources->keyBy('sourceId');
+        $this->assertCount(4, $sourcesById, 'all four active sources should be listed');
+        $this->assertSame('MangaDex', $sourcesById->get(2499283573021220255)?->name);
+        $this->assertSame('Asura Scans', $sourcesById->get(6247824327199706550)?->name);
+        $this->assertSame(2, $sourcesById->get(6247824327199706550)?->seriesCount, 'Asura Scans has two library series');
+        $this->assertSame('Weeb Central', $sourcesById->get(2131019126180322627)?->name);
+        $this->assertSame('Kagane', $sourcesById->get(4024736764982024684)?->name);
+
+        $orv = $backup->series->firstWhere('title', 'Omniscient Reader’s Viewpoint');
+        $this->assertNotNull($orv, 'Omniscient Reader should be on the shelf');
+        $this->assertStringStartsWith('/', $orv->url, 'leading slash should be added during URL normalisation');
+        $this->assertNotNull($orv->addedAt, 'dateAdded should be populated');
+        $this->assertNotNull($orv->lastReadAt, 'lastReadAt should be populated from history');
+        $this->assertNotNull(
+            $orv->chapters->firstWhere('backupId', $orv->backupResumeChapterId),
+            'backupResumeChapterId should point to an actual chapter on the series',
+        );
+        $this->assertNotEmpty($orv->readingDays->all(), 'history readDuration should produce daily reading totals');
+        $this->assertGreaterThan(0, $orv->readingDays->sum('seconds'), 'reading days should carry positive seconds');
+
+        $fireForce = $backup->series->firstWhere('title', 'Fire Force');
+        $this->assertNotNull($fireForce, 'Fire Force should be on the shelf');
+        $this->assertTrue(
+            $fireForce->chapters->contains(fn ($c): bool => $c->isBookmarked),
+            'Fire Force should carry the bookmarked chapter',
+        );
+        $this->assertTrue(
+            $fireForce->chapters->contains(fn ($c): bool => $c->lastPageRead > 0),
+            'Fire Force should carry lastPageRead from field 6',
+        );
+    }
+
+    public function test_it_reads_the_dirty_mihon_fixture_with_broken_and_missing_sources(): void
+    {
+        $fixture = base_path('tests/Fixtures/mihon-dirty.tachibk');
+        $backup = $this->reader()->read($fixture);
+        $summary = $backup->summary();
+
+        $this->assertSame(7, $summary['series_in_file'], 'totalInFile includes both library and non-library entries');
+        $this->assertSame(5, $summary['library_series'], 'favorite=0 entries must be excluded from the shelf');
+        $this->assertSame(['Future Reads', 'Finished'], $backup->categories->keys()->all());
+
+        $sourcesById = $backup->sources->keyBy('sourceId');
+        $this->assertCount(4, $sourcesById, 'all four distinct library sources should appear');
+        $this->assertSame('MangaSee', $sourcesById->get(9)?->name);
+        $this->assertSame(
+            'FlameScans.lol',
+            $sourcesById->get(1001157238479601077)?->name,
+            'field 100 (BACKUP_BROKEN_SOURCE) should supply fallback source names',
+        );
+        $this->assertFalse(
+            $sourcesById->get(1001157238479601077)->obsolete,
+            'broken source in Mihon means uninstalled at export time, not permanently obsolete',
+        );
+        $this->assertNull(
+            $sourcesById->get(982606170401027267)?->name,
+            'a source absent from both field 100 and field 101 should have a null name',
+        );
+
+        $solo = $backup->series->firstWhere('title', 'Solo Leveling');
+        $this->assertNotNull($solo, 'Solo Leveling should still arrive even without a source record');
+        $this->assertSame('/comic/71gMd0vF', $solo->url, 'fragment # should be stripped from Comick URLs');
+
+        $yuanZun = $backup->series->firstWhere('title', 'Yuan Zun');
+        $this->assertNotNull($yuanZun, 'Yuan Zun should arrive');
+        $this->assertSame('/manga/yuan-zun', $yuanZun->url, 'trailing slash should be stripped from FlameScans URLs');
+        $this->assertNotEmpty($yuanZun->readingDays->all(), 'Yuan Zun reading duration should still be imported');
+    }
+
+    private function varintField(int $field, int $value): string
+    {
+        return $this->encodeRawVarint(($field << 3) | ProtoBuffer::WIRE_VARINT)
+            .$this->encodeRawVarint($value);
+    }
+
+    private function bytesField(int $field, string $value): string
+    {
+        return $this->encodeRawVarint(($field << 3) | ProtoBuffer::WIRE_BYTES)
+            .$this->encodeRawVarint(strlen($value))
+            .$value;
+    }
+
+    private function encodeRawVarint(int $value): string
+    {
+        $out = '';
+
+        do {
+            $byte = $value & 0x7F;
+            $value >>= 7;
+
+            if ($value !== 0) {
+                $byte |= 0x80;
+            }
+
+            $out .= chr($byte);
+        } while ($value !== 0);
+
+        return $out;
     }
 }
