@@ -66,13 +66,12 @@ use App\Import\SeriesWriter;
  * as a bookmark would put bookmarks on a shelf this reader never bookmarked, so it is not
  * imported.
  *
- * **The timestamps, everywhere.** A series carries one at {@see SERIES_MILLIS}, a second at
- * {@see SERIES_SECONDS}, and its chapters carry two more. All four are within 91 seconds of
- * each other across all four series in the file, and the backup was taken at the end of that
- * window. Those are the moments the exporter ran, not the moments a reader added or read
- * anything. Chapter {@see CHAPTER_MILLIS} is the exception and is a real per chapter upload
- * date, 2,911 distinct values spread across two years, but nothing in this import pipeline
- * has a column to put it in.
+ * **Sync and fetch timestamps.** {@see SERIES_SECONDS} (`lastModifiedAt`),
+ * {@see CHAPTER_MILLIS} (`dateFetch`) and {@see CHAPTER_UPLOAD_MILLIS} (`dateUpload`) are
+ * sync/publication timestamps rather than moments a reader added or read a series, so they
+ * remain unmapped. By contrast, {@see SERIES_MILLIS} (`dateAdded`) and {@see HISTORY_AT}
+ * (`BackupHistory.lastRead`) were verified on a four-year Mihon backup as genuine reader
+ * dates and are imported when plausible.
  */
 final class TachibkSchema
 {
@@ -104,6 +103,9 @@ final class TachibkSchema
      * never an extension at all.
      */
     public const BACKUP_CATEGORIES = 2;
+
+    /** Uninstalled/broken source `{name: 1, id: 2}`. Fallback for source names. */
+    public const BACKUP_BROKEN_SOURCE = 100;
 
     /**
      * One source, as `{name: 1, id: 2}`.
@@ -149,21 +151,16 @@ final class TachibkSchema
     /** A cover image URL. Read, and not stored. */
     public const SERIES_THUMBNAIL = 9;
 
-    /** An exporter run time in milliseconds. Not a date the reader did anything. See the note above. */
+    /** Library `dateAdded` in milliseconds since epoch. */
     public const SERIES_MILLIS = 13;
 
     /** One chapter. Repeated, 2,911 times across the four series in the sample. */
     public const SERIES_CHAPTER = 16;
 
-    /**
-     * One reading history entry, as `{url: 1, at: 2}`.
-     *
-     * Not mapped onto anything. Its timestamps are the exporter's, and its chapter list
-     * names exactly the chapters the read flag already marks, so it carries no fact this
-     * reader does not already have from {@see CHAPTER_READ}. It is kept here because it is
-     * what proved {@see CHAPTER_READ} was the read flag and not something else, and that
-     * measurement is worth recording next to the number it settled.
-     */
+    /** `BackupManga.favorite`: omitted when true (in library), `0` when browse-history only. */
+    public const SERIES_FAVORITE = 100;
+
+    /** Reading history entry `{url: 1, lastRead: 2, readDuration: 3}`. */
     public const SERIES_HISTORY = 104;
 
     /** An exporter run time in seconds. Not a date the reader did anything. */
@@ -189,6 +186,9 @@ final class TachibkSchema
      * and Mihon's own exporter declares field 4 as `read` independently of that.
      */
     public const CHAPTER_READ = 4;
+
+    /** 0-based `lastPageRead`, omitted when zero. */
+    public const CHAPTER_LAST_PAGE_READ = 6;
 
     /** An exporter run time in milliseconds, repeated from the series. */
     public const CHAPTER_MILLIS = 7;
@@ -226,8 +226,11 @@ final class TachibkSchema
     /** The chapter key this history entry is about, matching {@see CHAPTER_URL}. */
     public const HISTORY_URL = 1;
 
-    /** When, in milliseconds. The exporter's clock, not the reader's. */
+    /** Last read timestamp in milliseconds since epoch. */
     public const HISTORY_AT = 2;
+
+    /** Reading duration in milliseconds, omitted when zero. */
+    public const HISTORY_READ_DURATION = 3;
 
     // ------------------------------------------------------------ a category record
 

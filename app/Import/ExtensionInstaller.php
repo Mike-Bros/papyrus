@@ -85,7 +85,8 @@ final class ExtensionInstaller
 
         foreach ($sources as $source) {
             $source->isInstalled = $source->package !== null
-                && in_array($source->package, $installed, true);
+                ? in_array($source->package, $installed, true)
+                : $this->locator->sourceIsInstalled($source->sourceId) === true;
         }
 
         return $sources;
@@ -126,7 +127,8 @@ final class ExtensionInstaller
      */
     public function install(Collection $sources, array $trustedStoreIds, bool $dryRun = false): array
     {
-        $wanted = $this->wanted($sources);
+        $resolved = $this->resolveNamedPackages($sources);
+        $wanted = $this->wanted($sources, $resolved);
 
         $already = $sources->filter(fn (BackupSource $s): bool => $s->isInstalled)->count();
 
@@ -204,28 +206,50 @@ final class ExtensionInstaller
     {
         $this->survey($sources);
 
-        $wanted = $this->wanted($sources);
+        $catalogueError = null;
+        $resolved = [];
+
+        try {
+            $resolved = $this->resolveNamedPackages($sources, swallowErrors: false);
+        } catch (SuwayomiException $e) {
+            $catalogueError = $e->getMessage();
+        }
+
+        $wanted = $this->wanted($sources, $resolved);
 
         $labels = [];
         $counts = [];
+        $unmatchedSources = [];
 
         foreach ($sources as $source) {
-            if ($source->package === null || $source->seriesCount <= 0) {
+            if ($source->seriesCount <= 0) {
                 continue;
             }
 
-            $labels[$source->package] ??= $source->name;
-            $counts[$source->package] = ($counts[$source->package] ?? 0) + $source->seriesCount;
+            $package = $this->effectivePackage($source, $resolved);
+
+            if ($package === null) {
+                if (! $source->isInstalled && $source->isRecoverable()) {
+                    $unmatchedSources[] = $source;
+                }
+
+                continue;
+            }
+
+            $labels[$package] ??= $source->name;
+            $counts[$package] = ($counts[$package] ?? 0) + $source->seriesCount;
         }
 
-        $catalogueError = null;
-
-        try {
-            $catalogue = $this->extensions->catalogueForPackages($wanted);
-        } catch (SuwayomiException $e) {
-            // The reader gets a sentence, not a transport message that may name the server.
+        if ($wanted === []) {
             $catalogue = collect();
-            $catalogueError = $e->getMessage();
+        } else {
+            try {
+                $catalogue = $this->extensions->catalogueForPackages($wanted);
+            } catch (SuwayomiException $e) {
+                // The reader gets a sentence, not a transport message that may name the server.
+                $catalogue = collect();
+                $catalogueError ??= $e->getMessage();
+            }
         }
 
         $stores = [];
@@ -272,6 +296,17 @@ final class ExtensionInstaller
             }
         }
 
+        foreach ($unmatchedSources as $source) {
+            $unresolved[] = [
+                'pkg_name' => 'source '.$source->sourceId,
+                'name' => $source->name ?? 'Unknown source',
+                'series' => $source->seriesCount,
+                'reason' => $catalogueError === null
+                    ? 'not in a store this server knows'
+                    : 'the extension catalogue could not be read',
+            ];
+        }
+
         $stores = array_values($stores);
 
         usort($stores, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
@@ -299,21 +334,110 @@ final class ExtensionInstaller
      * The packages this run could install: on the shelf, not here yet, not known dead.
      *
      * @param  Collection<int, BackupSource>  $sources
+     * @param  array<int, string>  $resolvedBySourceId
      * @return array<int, string>
      */
-    private function wanted(Collection $sources): array
+    private function wanted(Collection $sources, array $resolvedBySourceId = []): array
     {
         return $sources
             ->filter(
                 fn (BackupSource $s): bool => $s->seriesCount > 0
                     && ! $s->isInstalled
                     && $s->isRecoverable()
-                    && $s->package !== null,
+                    && $this->effectivePackage($s, $resolvedBySourceId) !== null,
             )
-            ->map(fn (BackupSource $s): string => (string) $s->package)
+            ->map(fn (BackupSource $s): string => (string) $this->effectivePackage($s, $resolvedBySourceId))
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  Collection<int, BackupSource>  $sources
+     * @return array<int, string>
+     *
+     * @throws SuwayomiException
+     */
+    private function resolveNamedPackages(Collection $sources, bool $swallowErrors = true): array
+    {
+        $candidates = $sources->filter(
+            fn (BackupSource $s): bool => $s->seriesCount > 0
+                && ! $s->isInstalled
+                && $s->isRecoverable()
+                && $s->package === null
+                && $s->name !== null
+                && $s->name !== '',
+        );
+
+        if ($candidates->isEmpty()) {
+            return [];
+        }
+
+        $names = $candidates
+            ->map(fn (BackupSource $s): string => (string) $s->name)
+            ->unique()
+            ->values()
+            ->all();
+
+        try {
+            $catalogue = $this->extensions->catalogueForNames($names);
+        } catch (SuwayomiException $e) {
+            if ($swallowErrors) {
+                return [];
+            }
+
+            throw $e;
+        }
+
+        $resolved = [];
+
+        foreach ($candidates as $source) {
+            $nodes = $catalogue->get(strtolower((string) $source->name), []);
+            $package = $this->pickPackageForName($nodes);
+
+            if ($package !== null) {
+                $resolved[$source->sourceId] = $package;
+            }
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $nodes
+     */
+    private function pickPackageForName(array $nodes): ?string
+    {
+        $byPackage = [];
+
+        foreach ($nodes as $node) {
+            $pkg = $node['pkgName'] ?? null;
+
+            if (! is_string($pkg) || $pkg === '') {
+                continue;
+            }
+
+            $byPackage[$pkg] = (string) ($node['lang'] ?? '');
+        }
+
+        if (count($byPackage) === 1) {
+            return (string) array_key_first($byPackage);
+        }
+
+        $preferred = array_keys(array_filter(
+            $byPackage,
+            static fn (string $lang): bool => $lang === 'all' || $lang === 'en',
+        ));
+
+        return count($preferred) === 1 ? $preferred[0] : null;
+    }
+
+    /**
+     * @param  array<int, string>  $resolvedBySourceId
+     */
+    private function effectivePackage(BackupSource $source, array $resolvedBySourceId): ?string
+    {
+        return $source->package ?? ($resolvedBySourceId[$source->sourceId] ?? null);
     }
 
     /**
