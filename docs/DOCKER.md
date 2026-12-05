@@ -1,0 +1,44 @@
+# Running Papyrus with Docker
+
+This setup runs Papyrus (web + queue worker) alongside Suwayomi-Server (`v2.4+` preview) on a private Docker network. Suwayomi is not published on any host port; only `papyrus-web` is exposed.
+
+## Quick start
+
+1. Copy `.env.example` to `.env` and fill in the required values:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   At minimum, set:
+   - `APP_ENV=production` and `APP_DEBUG=false`
+   - `APP_URL=https://manga.example.com` (or `http://localhost:8000` for local testing)
+   - `APP_KEY=` generated with `echo "base64:$(openssl rand -base64 32)"`
+   - `SUWAYOMI_USERNAME=papyrus` and `SUWAYOMI_PASSWORD=` generated with `openssl rand -hex 24`
+   - `PAPYRUS_DEPLOYMENT_MODE=shared` (for multi-user) or `single` (one reader)
+   - `LOG_CHANNEL=stderr`
+
+2. Start the stack:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+3. Verify the Suwayomi connection:
+
+   ```bash
+   docker compose exec papyrus-web php artisan suwayomi:check
+   ```
+
+## Storage notes
+
+- Keep `PAPYRUS_DB_DIR` (SQLite) and `SUWAYOMI_DATA_DIR` (H2 database and extensions) on local disk, not on NFS or SMB. Both databases use file locking that breaks over network shares.
+- `SUWAYOMI_DOWNLOADS_DIR` holds downloaded chapters (CBZ files by default) and is safe to point at a NAS or larger media volume.
+
+## Running behind a reverse proxy
+
+When terminating TLS at Nginx, Caddy, or Traefik:
+
+1. Set `APP_URL` to the public HTTPS address and set `SESSION_SECURE_COOKIE=true`.
+2. Set `TRUSTED_PROXIES=*` (or your proxy IP/CIDR) in `.env` so Laravel trusts `X-Forwarded-Proto` and `X-Forwarded-Host` for Livewire signed URLs, cookies, and passkeys.
+3. Raise your proxy upload limit (for example `client_max_body_size 64M;` in Nginx) if readers upload `.tmb` or `.tachibk` backups through the browser.

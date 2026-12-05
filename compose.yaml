@@ -1,0 +1,78 @@
+services:
+  suwayomi:
+    image: ghcr.io/suwayomi/suwayomi-server:preview
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+      AUTH_MODE: UI_LOGIN
+      AUTH_USERNAME: ${SUWAYOMI_USERNAME:-papyrus}
+      AUTH_PASSWORD: ${SUWAYOMI_PASSWORD:?Set SUWAYOMI_PASSWORD in .env}
+      DOWNLOAD_AS_CBZ: ${SUWAYOMI_DOWNLOAD_AS_CBZ:-true}
+    volumes:
+      # Keep Suwayomi's H2 database on local disk; downloads can point to a NAS or larger volume.
+      - ${SUWAYOMI_DOWNLOADS_DIR:-./data/suwayomi/downloads}:/home/suwayomi/.local/share/Tachidesk/downloads
+      - ${SUWAYOMI_DATA_DIR:-./data/suwayomi/data}:/home/suwayomi/.local/share/Tachidesk
+    networks:
+      - papyrus-internal
+
+  papyrus-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: papyrus:local
+    restart: unless-stopped
+    ports:
+      - "${PAPYRUS_PORT:-8000}:8000"
+    env_file:
+      - .env
+    environment:
+      PAPYRUS_ROLE: web
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /data/database/database.sqlite
+      SUWAYOMI_URL: http://suwayomi:4567
+      SUWAYOMI_USERNAME: ${SUWAYOMI_USERNAME:-papyrus}
+    volumes:
+      - ${PAPYRUS_DB_DIR:-./data/database}:/data/database
+      - ${PAPYRUS_STORAGE_DIR:-./data/storage}:/app/storage
+    depends_on:
+      - suwayomi
+    networks:
+      - papyrus-internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/up || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  papyrus-worker:
+    image: papyrus:local
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=0"]
+    env_file:
+      - .env
+    environment:
+      PAPYRUS_ROLE: worker
+      DB_CONNECTION: sqlite
+      DB_DATABASE: /data/database/database.sqlite
+      SUWAYOMI_URL: http://suwayomi:4567
+      SUWAYOMI_USERNAME: ${SUWAYOMI_USERNAME:-papyrus}
+    volumes:
+      - ${PAPYRUS_DB_DIR:-./data/database}:/data/database
+      - ${PAPYRUS_STORAGE_DIR:-./data/storage}:/app/storage
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q queue:work /proc/1/cmdline || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      papyrus-web:
+        condition: service_healthy
+      suwayomi:
+        condition: service_started
+    networks:
+      - papyrus-internal
+
+networks:
+  papyrus-internal:
+    driver: bridge

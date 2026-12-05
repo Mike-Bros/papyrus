@@ -29,6 +29,7 @@ use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Translation\Loader;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -168,6 +169,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->forceConfiguredRootUrl();
+        $this->configureTrustedProxies();
         $this->allowTemporaryUploadsToTheServerCeiling();
         $this->rememberTheLocalReader();
         $this->rememberGuestLocaleOnAuthentication();
@@ -209,6 +211,28 @@ class AppServiceProvider extends ServiceProvider
         if (str_starts_with($url, 'https://')) {
             URL::forceScheme('https');
         }
+    }
+
+    /**
+     * Trust forwarded proxy headers only when `TRUSTED_PROXIES` is configured.
+     *
+     * Read through `config()` rather than `env()` directly so the setting still applies after
+     * `php artisan config:cache`. When empty, `TrustProxies::at()` is left untouched so desktop
+     * loopback installs keep ignoring forwarded headers.
+     */
+    private function configureTrustedProxies(): void
+    {
+        $configured = trim((string) config('papyrus.trusted_proxies', ''));
+
+        if ($configured === '') {
+            return;
+        }
+
+        TrustProxies::at(
+            $configured === '*'
+                ? '*'
+                : array_values(array_filter(array_map('trim', explode(',', $configured)))),
+        );
     }
 
     /**
