@@ -42,3 +42,7 @@ When terminating TLS at Nginx, Caddy, or Traefik:
 1. Set `APP_URL` to the public HTTPS address and set `SESSION_SECURE_COOKIE=true`.
 2. Set `TRUSTED_PROXIES=*` (or your proxy IP/CIDR) in `.env` so Laravel trusts `X-Forwarded-Proto` and `X-Forwarded-Host` for Livewire signed URLs, cookies, and passkeys.
 3. Raise your proxy upload limit (for example `client_max_body_size 64M;` in Nginx) if readers upload `.tmb` or `.tachibk` backups through the browser.
+
+## Staging
+
+The `staging` branch uses the same image and Compose stack with its own `.env`, database, Suwayomi data, and Compose project name. See [STAGING.md](STAGING.md) for the container workflow, environment secrets, deploy webhook contract, and rollback.

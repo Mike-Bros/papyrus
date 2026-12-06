@@ -3,12 +3,35 @@
 The same release notes as [CHANGELOG.md](CHANGELOG.md), written for a reader rather than a developer.
 No commit hashes, no file names, no jargon.
 
-> **Release status (2026-11-07).** 1.5.9 is the current published release. It is the
-> source maintenance release, and 1.5.8 is kept for rollback. 1.5.1 was built and proven
-> locally but was not published. See
+> **Release status (2026-12-05).** 1.6.0 is in preparation and 1.5.9 is the current
+> published release. 1.5.8 is kept for rollback. 1.5.1 was built and proven locally but
+> was not published. See
 > [docs/RELEASE-STATUS.md](docs/RELEASE-STATUS.md).
 
 ---
+
+## Version 1.6.0, 5 December 2026
+
+### Your Mihon backup brings the shelf with it
+
+Importing a Mihon `.tachibk` now keeps the library you had: your shelves, bookmarks, the page
+you stopped on, what you have read, where to resume, and the days you spent reading. Browsing
+history that was never added to the library stays out of the shelf, and extensions are matched
+by name when the backup does not name their package.
+
+### A server install path
+
+Papyrus can run as a Docker Compose stack with Suwayomi for a server install, behind a TLS
+reverse proxy. The Windows installer is still the desktop path.
+
+### Safer pieces underneath
+
+The framework, HTTP stack, passkey library, and frontend build tools have security updates.
+
+### Thank you
+
+Michael Bros ([@Mike-Bros](https://github.com/Mike-Bros)) contributed the Mihon import, the
+Docker deployment, the staging deploy workflow, and the parallel test runner. Thank you.
 
 ## Version 1.5.9, 7 November 2026
 

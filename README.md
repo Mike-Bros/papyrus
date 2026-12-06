@@ -201,6 +201,12 @@ which is a protobuf message inside a gzip and is what Mihon, Tachiyomi and Suway
 They share nothing below the parsing, which is why each is one class behind one interface, so
 which one you give it is decided from the bytes and not from the file's name.
 
+A Mihon `.tachibk` now carries more than the series list. The importer keeps categories and
+their membership, bookmarks, the last page read, added and last read dates, resume pointers,
+and daily reading days, and it leaves browse history that was never added to the library out
+of the shelf. Sources without a package name are matched against the extension names in the
+configured stores; ambiguous matches are left for review.
+
 It sits in the `auth` middleware group alone, not `auth,verified`, and that is deliberate. Every
 other settings page changes an account; this one reads a file and writes a library. A reader who
 has just signed up and cannot yet receive mail is exactly the reader migrating off another app,
@@ -841,6 +847,8 @@ something to monetise.
 | [changelog-simple.md](changelog-simple.md) | The same release notes for a reader rather than a developer |
 | [docs/RELEASE-STATUS.md](docs/RELEASE-STATUS.md) | What is published, what is not, and the current release decision |
 | [docs/PORTABLE.md](docs/PORTABLE.md) | Running without installing. The 1.5.9 zip is published with a SHA-256 sidecar; the clean-machine C: and D: runs remain the 1.5.6 evidence |
+| [docs/DOCKER.md](docs/DOCKER.md) | Running Papyrus and Suwayomi as a Docker Compose stack for a server install |
+| [docs/STAGING.md](docs/STAGING.md) | The staging branch, its container workflow, the deploy webhook, and rollback |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | What this deployment does and does not protect you from, and the three secrets in it |
 | [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md) | What we ship and refuse to ship, signing, backup, publishing |
 | [`docs/DESKTOP-PACKAGING.md`](docs/DESKTOP-PACKAGING.md) | The Windows packaging work, phase by phase, and the defect table |

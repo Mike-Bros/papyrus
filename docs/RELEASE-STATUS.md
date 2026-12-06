@@ -1,7 +1,13 @@
 ﻿# Release status
 
-Updated 2026-11-07.
+Updated 2026-12-05.
 
+- **1.6.0 is in preparation.** It adds Mihon `.tachibk` import parity (shelves, bookmarks,
+  last page read, reading days, resume pointers, and extension matching), the Docker Compose
+  server deployment, and the late-November security updates. The release is built from the
+  version bump commit; the artifact hashes, packaged suite, sandbox gate, live import walk, and
+  manual installer tour are recorded here once they are measured. 1.5.9 remains the published
+  release until then.
 - **1.5.9 is published.** It adds the immediate
   extension-update refresh and the `Update all` control on the Installed sources view. The
   full suite on the packaged PHP 8.5.12 passed 3,193 tests with 57,459 assertions, and the

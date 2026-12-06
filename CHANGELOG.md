@@ -21,6 +21,24 @@ checkable: each carries the commit that made the change.
 
 ---
 
+## 1.6.0 - 2026-12-05
+
+A Mihon import release: a `.tachibk` now brings the shelf, bookmarks, page positions, and reading history with it, and server installs can run Papyrus as a Docker Compose stack. Dependency and security updates are included.
+
+### Added
+
+**A Mihon `.tachibk` keeps the parts of the library a reader would miss.** The importer now excludes non-library browse history, carries categories and their membership, bookmarks, last page read, added and last read dates, resume pointers, and daily reading durations. Sources whose backup entry has no package name are matched against extension names in the configured stores, with ambiguous matches left for review. Verified against a real Mihon backup and covered by sanitized clean, dirty, and fuzzed fixtures. `c66c305`
+
+**Papyrus can run as a Docker Compose stack for server installs.** The stack runs Papyrus with a queue worker and Suwayomi on a private network, with only the web container published, and supports a TLS reverse proxy through `TRUSTED_PROXIES`. The Windows installer remains the desktop path. `52b3a85`
+
+### Changed
+
+**Security updates across the framework, HTTP stack, passkey library, and frontend tooling.** Laravel 13.44.1, Symfony 8.2, `web-auth/webauthn-lib` 5.3.17, `vite-plus` 1.5.1, and `ws` 8.23.1 close the advisories reported in late November. `af8ee29`, `d44a0e1`
+
+### Credits
+
+Michael Bros ([@Mike-Bros](https://github.com/Mike-Bros)) contributed the Mihon `.tachibk` import parity, the Docker Compose deployment and `TRUSTED_PROXIES` support, the staging container build and deploy workflow, and the parallel test runner with its sleep and clock seams. Thank you.
+
 ## 1.5.9 - 2026-11-07
 
 A source maintenance release: updates finish visibly, and the Installed view can update the whole set.
