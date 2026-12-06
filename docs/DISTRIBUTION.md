@@ -20,15 +20,20 @@ with matching SHA-256 values. The automated Windows Sandbox gate passed every ch
 the 1.6.0 install on 2026-12-06, and the manual install launched and registered the app;
 the clean Mihon fixture landed all three shelves and filed five series under missing sources
 because the four extensions were not installed. The full suite on the packaged PHP 8.5.12
-passed 3,234 tests with 57,654 assertions, and the six gates passed. The clean-machine
-portable C: and D: runs remain the 1.5.6 evidence and have not been repeated for 1.5.7
-through 1.6.0. Release: https://github.com/graynb25/papyrus/releases/tag/v1.6.0.
+passed 3,234 tests with 57,654 assertions, and the six gates passed. The 1.6.0 portable zip
+passed a clean-guest C: run on 2026-12-06: it verified the hash, extracted to
+`C:\Papyrus Portable\Papyrus`, started the launcher, registered a reader, trusted Keiyoushi,
+installed MangaTaro, searched One Piece, read chapter 1, and passed the layout check with no
+`%LOCALAPPDATA%` install or uninstall entry. The D: run remains the 1.5.6 evidence. The UI
+session is `build/portable-sandbox-results/session-20261206-093716-c`; the layout session is
+`session-20261206-095906-c`. Release: https://github.com/graynb25/papyrus/releases/tag/v1.6.0.
 
 The 1.6.0 production container image is published at
 `ghcr.io/graynb25/papyrus:1.6.0` for `linux/amd64`, with `1.6`, `1`, and `latest` aliases.
 Its digest is `sha256:eb1b064284292c7b613850d7f034a67ae1bb2fd6e2369817903029474aedd1bd`.
-The image was built from the `v1.6.0` tag by `docker-release` run 47659327077. The GHCR
-package is private by default.
+The image was built from the `v1.6.0` tag by `docker-release` run 47659327077, and the
+tag and digest were read back from GHCR. The GHCR package is public; no login is needed to
+pull it.
 
 The 1.5.9 release is published, tagged `v1.5.9` at `83750b7`, and precedes it. It adds the immediate extension-update refresh and the `Update all` control on
 the Installed sources view. The installer is 257,929,710 bytes with SHA-256

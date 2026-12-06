@@ -17,15 +17,22 @@ Updated 2026-12-06.
   SHA-256 `d6c537e3d30a54561ef6dbc0839a71e8f923a2b7044ce0641ef27479e5f051f5`; the portable is
   300,346,519 bytes, SHA-256
   `c7b6ec90c7cfddd0395dc16e383b7cfcaed85280eb476c47d752fedb569c16d0`. Both are recorded in
-  [`releases/1.6.0.json`](../releases/1.6.0.json). It is tagged `v1.6.0` at `5121555`
+  [`releases/1.6.0.json`](../releases/1.6.0.json). The portable C: clean-guest run passed on
+  2026-12-06: the guest verified the hash, extracted to `C:\Papyrus Portable\Papyrus`, started
+  the launcher, registered a reader, trusted Keiyoushi, installed MangaTaro, searched One
+  Piece, read chapter 1, and passed the layout check with no `%LOCALAPPDATA%` install or
+  uninstall entry. The UI session is
+  `build/portable-sandbox-results/session-20261206-093716-c`; the layout session is
+  `session-20261206-095906-c`. The D: run remains the 1.5.6 evidence. It is tagged `v1.6.0` at `5121555`
   and published at https://github.com/graynb25/papyrus/releases/tag/v1.6.0. The uploaded
   setup, portable, and sidecar were downloaded again and their SHA-256 values match. Candidate
   CI run 47612190511 passed in 7m1s on `5121555`. Final docs CI run 47612977041 passed in
   7m36s on `db8e016`. The production image `ghcr.io/graynb25/papyrus:1.6.0` is published for
   `linux/amd64` with digest
   `sha256:eb1b064284292c7b613850d7f034a67ae1bb2fd6e2369817903029474aedd1bd`; `1.6`, `1`, and
-  `latest` point at it. Docker release run 47659327077 built it from the tag. The GHCR
-  package is private by default.
+  `latest` point at it. Docker release run 47659327077 built it from the tag, and the tag
+  and digest were read back from GHCR on 2026-12-06. The GHCR package is public, so no login
+  is needed to pull it.
 - **1.5.9 is published.** It adds the immediate
   extension-update refresh and the `Update all` control on the Installed sources view. The
   full suite on the packaged PHP 8.5.12 passed 3,193 tests with 57,459 assertions, and the

@@ -49,11 +49,10 @@ newer stable release is published. A prerelease publishes only its exact version
 The release job is [`docker-release.yml`](../.github/workflows/docker-release.yml). It
 refuses a tag that is not on `main` and a tag whose name does not match `VERSION`.
 
-The GHCR package is private by default. Authenticate with a token that can read packages,
-then pull the release instead of building it:
+The GHCR package is public, so no login is needed to pull it. If the package is made
+private, authenticate with a token that can read packages before pulling.
 
 ```bash
-echo "<your-github-token>" | docker login ghcr.io -u <your-github-user> --password-stdin
 export PAPYRUS_IMAGE=ghcr.io/graynb25/papyrus:1.6.0
 docker compose pull papyrus-web papyrus-worker
 docker compose up -d --no-build

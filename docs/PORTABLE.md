@@ -5,12 +5,32 @@ rights.
 
 > **Release status (2026-12-06).** 1.6.0 is published, including a portable zip
 > with a SHA-256 sidecar. The 1.6.0 zip was built, content and hash verified, and its
-> uploaded copy was downloaded again with a matching SHA-256; the clean-machine C: and D:
-> runs below remain the 1.5.6 evidence. See [RELEASE-STATUS.md](RELEASE-STATUS.md).
+> uploaded copy was downloaded again with a matching SHA-256; its C: clean-guest run
+> passed on 2026-12-06, and the D: run below remains 1.5.6 evidence. See
+> [RELEASE-STATUS.md](RELEASE-STATUS.md).
 
 ---
 
-## Clean-machine evidence: 1.5.6 C: and D: runs passed
+## Clean-machine evidence: 1.6.0 C: run passed
+
+The 1.6.0 portable zip was run on a clean Windows Sandbox guest on 2026-12-06 from
+`C:\Papyrus Portable\Papyrus`, a path with a space. The guest verified the archive against the
+host SHA-256, extracted it, started the portable launcher, created `papyrus-data` beside the
+program folder, registered a reader, added and trusted the Keiyoushi store, installed
+MangaTaro 1.6.2, searched One Piece, opened chapter 1 of 1,207, and loaded a real page from the
+reader. The layout check passed with no `%LOCALAPPDATA%\Programs\Papyrus`, no
+`%LOCALAPPDATA%\Papyrus`, no Start Menu entry and no uninstall entry.
+
+The app and its database, Suwayomi instance, extension and page fetches all ran inside the
+guest. The account and UI flow were driven by Playwright from the host through a local proxy
+because synthetic input cannot reach the guest's file picker or keyboard reliably; the
+desktop shortcut and `Papyrus.cmd` were created, but this run started the launcher directly
+without `--open`. The 1.5.6 runs below remain the shortcut and second-volume evidence. This is
+acceptance evidence, not a gate pass. The UI session is
+`build/portable-sandbox-results/session-20261206-093716-c`; the layout session is
+`session-20261206-095906-c`.
+
+### 1.5.6 C: and D: runs passed
 
 The 1.5.6 portable zip was built from `8a398ab` on 2026-11-05 at 299,506,107 bytes with 10,245
 entries and SHA-256 `bc8cd08c383bc8c2c47f6d51fae31c1c4411a99cbaa9b5449e17b28aeb685409`. The
@@ -43,12 +63,12 @@ What is true today:
 | The data location rule | implemented and tested |
 | The 1.6.0 archive builder | built and content/hash verified on 2026-12-06; the uploaded copy was re-downloaded with a matching SHA-256 |
 | An archive anyone can download | **yes, 1.6.0 with a SHA-256 sidecar** |
-| A clean first launch with source reading | **1.5.6 passed on C: and D: on 2026-11-05; 1.5.7 through 1.6.0 clean-machine not repeated** |
+| A clean first launch with source reading | **1.6.0 passed on C: on 2026-12-06; D: remains 1.5.6; 1.5.7 through 1.5.9 clean-machine not repeated** |
 
 The 1.6.0 zip was built from `bf86488` at 300,346,519 bytes with SHA-256
 `c7b6ec90c7cfddd0395dc16e383b7cfcaed85280eb476c47d752fedb569c16d0`. The uploaded copy was
-downloaded again and its SHA-256 matches. It has not been run on a clean guest; the 1.5.6
-C: and D: runs above remain the clean-machine evidence.
+downloaded again and its SHA-256 matches. Its C: clean-guest run passed on 2026-12-06; its D:
+run remains the 1.5.6 evidence.
 
 The 1.5.7 zip was built from `633eb85` at 299,842,534 bytes with 10,388 entries, SHA-256
 `3f4c34d92896aff61bc1d7322b374dc530986e56ab81909ad448a97279076a9a`. It was unpacked and
@@ -60,7 +80,8 @@ diskpart output in `portable.log`, which records the create, attach, format and 
 assignment.
 
 The 1.5.1 archive was not published. Its two runs prove that build on two clean volumes; the
-1.5.6 runs above are the current evidence, though neither run covers every Windows configuration.
+1.6.0 C: run and the 1.5.6 C: and D: runs are the current evidence, though none covers every
+Windows configuration.
 The 1.5.0 install tree passed the Windows Sandbox gate on run 19 (86 checks, 0 failures, including
 a real source page read), and the 1.5.1 setup passed the manual sandbox on 2026-10-29. Those prove
 the installer, not the portable zip.

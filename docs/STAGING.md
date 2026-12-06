@@ -30,8 +30,8 @@ environment secrets:
 Optionally set **Deployment branches and tags** to allow only `staging`. The workflow already
 checks the branch, and this adds a second layer at the environment.
 
-The GHCR package is private by default. Either set it public under the package settings, or
-authenticate the staging host to `ghcr.io` with a token that has `read:packages`.
+The GHCR package is public for this repository. If it is made private under the package
+settings, authenticate the staging host to `ghcr.io` with a token that has `read:packages`.
 
 ## Webhook contract
 

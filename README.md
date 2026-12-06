@@ -51,9 +51,10 @@ the clean Mihon fixture landed all three shelves and filed five series under mis
 because their four extensions were not installed. The 1.6.0 automated clean-machine gate passed
 every check on the same build, including a real chapter page. The 1.6.0 portable zip was built,
 content and hash verified, and its uploaded copy was downloaded again with a matching SHA-256;
-the clean-machine C: and D: runs remain the 1.5.6 evidence. The owner confirmed the imported
-library running on the homelab on 2026-12-06. Each new build must run all of them
-again; an earlier version's pass is not evidence for a later one. Search, source management,
+the 1.6.0 C: clean-guest run passed on 2026-12-06 and the D: run remains the 1.5.6 evidence.
+The owner confirmed the imported library running on the homelab on 2026-12-06. Each new build
+must run all of them again; an earlier version's pass is not evidence for a later one. Search,
+source management,
 health, downloads, migration between sources, the series page, the reader and settings are
 implemented.
 
@@ -852,7 +853,7 @@ something to monetise.
 | **[CHANGELOG.md](CHANGELOG.md)** | Every user-visible change, with the commit that made it |
 | [changelog-simple.md](changelog-simple.md) | The same release notes for a reader rather than a developer |
 | [docs/RELEASE-STATUS.md](docs/RELEASE-STATUS.md) | What is published, what is not, and the current release decision |
-| [docs/PORTABLE.md](docs/PORTABLE.md) | Running without installing. The 1.6.0 zip is published with a SHA-256 sidecar; the clean-machine C: and D: runs remain the 1.5.6 evidence |
+| [docs/PORTABLE.md](docs/PORTABLE.md) | Running without installing. The 1.6.0 zip is published with a SHA-256 sidecar; its C: clean-guest run passed on 2026-12-06, and D: remains the 1.5.6 evidence |
 | [docs/DOCKER.md](docs/DOCKER.md) | Running Papyrus and Suwayomi as a Docker Compose stack for a server install |
 | [docs/STAGING.md](docs/STAGING.md) | The staging branch, its container workflow, the deploy webhook, and rollback |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | What this deployment does and does not protect you from, and the three secrets in it |

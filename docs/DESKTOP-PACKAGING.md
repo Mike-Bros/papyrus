@@ -3,9 +3,11 @@
 > **Release status (2026-12-06).** 1.6.0 is published, tagged `v1.6.0`, with every
 > automated gate check passing and the real setup install and Mihon import evidence. See [RELEASE-STATUS.md](RELEASE-STATUS.md).
 
-Status: **the 1.6.0 Windows installer builds.** Its build, hashes, automated gate and manual
-install and import evidence are recorded in [RELEASE-STATUS.md](RELEASE-STATUS.md). The paragraphs that follow record
-the 1.5.0 and 1.5.1 work that got the packaging layer here.
+Status: **the 1.6.0 Windows installer builds.** Its build, hashes, automated gate, manual
+install and import evidence, and the 1.6.0 portable C: clean-guest run are recorded in
+[RELEASE-STATUS.md](RELEASE-STATUS.md). The 1.6.0 portable D: run remains the 1.5.6
+evidence. The paragraphs that follow record the 1.5.0 and 1.5.1 work that got the packaging
+layer here.
 
 The 1.5.0 install tree passed the Windows Sandbox gate on run 19 with a real Windows source read,
 and the rebuilt 1.5.0 installer passed the manual sandbox on 2026-10-27, including the shortcut
