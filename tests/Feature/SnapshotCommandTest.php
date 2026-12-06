@@ -181,6 +181,22 @@ class SnapshotCommandTest extends TestCase
         };
     }
 
+    private function instantManga(?FileMover $mover = null): MangaSnapshot
+    {
+        $nowSeconds = time();
+
+        return new MangaSnapshot(
+            $mover ?? new LocalFileMover,
+            static fn (int $pid): bool => false,
+            static function () use (&$nowSeconds): int {
+                return $nowSeconds;
+            },
+            static function (int $seconds) use (&$nowSeconds): void {
+                $nowSeconds += $seconds;
+            },
+        );
+    }
+
     /**
      * A manga half that copies what it was told to, or refuses.
      *
@@ -191,9 +207,7 @@ class SnapshotCommandTest extends TestCase
      */
     private function manga(array &$state): MangaSnapshot
     {
-        return new MangaSnapshot(new LocalFileMover, static function (int $pid): bool {
-            return false;
-        });
+        return $this->instantManga();
     }
 
     /** The reader half, writing a file and reporting what it found. */
@@ -233,7 +247,7 @@ class SnapshotCommandTest extends TestCase
             $facts ?? $this->facts(),
             $this->workspace,
             $this->databaseFile(),
-            $manga ?? new MangaSnapshot(new LocalFileMover, static fn (int $pid): bool => false),
+            $manga ?? $this->instantManga(),
             $reader ?? $this->reader(),
         );
 
@@ -737,7 +751,7 @@ class SnapshotCommandTest extends TestCase
             }
         };
 
-        $manga = new MangaSnapshot($silent, static fn (int $pid): bool => false);
+        $manga = $this->instantManga($silent);
 
         $result = $this->invoke(['--yes', '--into='.$this->backups()], null, null, $manga);
 

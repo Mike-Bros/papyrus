@@ -10,6 +10,7 @@ use App\Support\ReadingState;
 use App\Suwayomi\SeriesGateway;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
 /**
@@ -417,7 +418,7 @@ class Import
              * minutes of sleeping and not one lookup.
              */
             if ($this->titles->mediaFor($map['title']) === null) {
-                sleep((int) config('papyrus.anilist.gap_seconds', 2));
+                Sleep::for((int) config('papyrus.anilist.gap_seconds', 2))->seconds();
             }
 
             $media = $this->titles->resolve($map['title']);

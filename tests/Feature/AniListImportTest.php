@@ -15,6 +15,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 /**
@@ -37,6 +38,8 @@ class AniListImportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Sleep::fake();
 
         $this->user = User::factory()->create();
         $this->import = app(Import::class);
@@ -271,25 +274,51 @@ class AniListImportTest extends TestCase
 
     public function test_the_lookup_gap_is_read_from_config(): void
     {
-        // Three, so a pass that slept the old hardcoded two cannot pass this.
-        config(['papyrus.anilist.gap_seconds' => 3]);
+        $configuredGap = (int) config('papyrus.anilist.gap_seconds') + 1;
+        config(['papyrus.anilist.gap_seconds' => $configuredGap]);
+
+        app(ReadingState::class)->setInLibrary($this->user, 76, true);
+
+        $this->fakeApis([
+            'lookup' => Http::response(['data' => ['Media' => [
+                'id' => 424242,
+                'title' => ['romaji' => 'Series 76', 'english' => 'Series 76', 'native' => null],
+                'synonyms' => [],
+                'chapters' => 3,
+                'status' => 'RELEASING',
+                'isAdult' => false,
+                'format' => 'MANGA',
+                'countryOfOrigin' => 'JP',
+                'staff' => ['edges' => []],
+            ]]]),
+        ]);
+
+        $this->import->runPass($this->user->id);
+
+        Sleep::assertSequence([Sleep::for($configuredGap)->seconds()]);
+    }
+
+    public function test_an_unmatched_lookup_sleeps_for_the_configured_gap_and_retries(): void
+    {
+        $configuredGap = (int) config('papyrus.anilist.gap_seconds') + 1;
+        config(['papyrus.anilist.gap_seconds' => $configuredGap]);
 
         app(ReadingState::class)->setInLibrary($this->user, 76, true);
 
         $this->fakeApis();
 
-        $started = microtime(true);
         $this->import->runPass($this->user->id);
-        $elapsed = microtime(true) - $started;
 
-        // The key is the number the gap comes from, so moving it moves the wait,
-        // and the literal this replaced was two.
-        $this->assertGreaterThanOrEqual(3.0, $elapsed);
+        Sleep::assertSequence([
+            Sleep::for($configuredGap)->seconds(),
+            Sleep::for((int) config('papyrus.anilist.retry_delay_ms'))->milliseconds(),
+        ]);
     }
 
     public function test_a_title_ani_list_has_never_heard_of_is_never_slept_for(): void
     {
-        config(['papyrus.anilist.gap_seconds' => 3]);
+        $nonZeroGap = max(1, (int) config('papyrus.anilist.gap_seconds'));
+        config(['papyrus.anilist.gap_seconds' => $nonZeroGap]);
 
         // An id of 0 is the sentinel row `TitleResolver::resolve()` writes when
         // AniList has no such title, and the reason it returns without asking
@@ -300,9 +329,7 @@ class AniListImportTest extends TestCase
 
         $this->fakeApis();
 
-        $started = microtime(true);
         $this->import->runPass($this->user->id);
-        $elapsed = microtime(true) - $started;
 
         $state = $this->import->state($this->user->id);
         $this->assertSame(['Series 76'], $state['unmatched']);
@@ -314,7 +341,7 @@ class AniListImportTest extends TestCase
          * in, for ever, which across a 300 series library is ten minutes of
          * sleeping across thirty passes and not one lookup.
          */
-        $this->assertLessThan(1.0, $elapsed, 'An answer already recorded is not a request, so it is not slept for.');
+        Sleep::assertNeverSlept();
 
         Http::assertNotSent(fn (Request $request): bool => str_contains((string) $request->url(), 'graphql.anilist.co')
             && str_contains((string) $request->body(), 'Media(search:'));

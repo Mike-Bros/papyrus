@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -102,6 +103,37 @@ class ComposerManifestTest extends TestCase
             $manifest['config']['platform']['php'] ?? null,
             $lock['platform-overrides']['php'] ?? null,
             'a lock resolved on a pinned platform records that platform, so a stale lock cannot hide behind a matching requirement',
+        );
+    }
+
+    /**
+     * @return array<string, array{version: string, constraint: string, expected: bool}>
+     */
+    public static function tildeConstraintCases(): array
+    {
+        return [
+            'patch below 3-part lower bound' => ['version' => '8.4.4', 'constraint' => '~8.4.5', 'expected' => false],
+            'exact 3-part lower bound' => ['version' => '8.4.5', 'constraint' => '~8.4.5', 'expected' => true],
+            'higher patch inside 3-part minor' => ['version' => '8.4.27', 'constraint' => '~8.4.0', 'expected' => true],
+            'next minor above 3-part bound' => ['version' => '8.5.0', 'constraint' => '~8.4.0', 'expected' => false],
+            'minor below 2-part lower bound' => ['version' => '8.3.99', 'constraint' => '~8.4', 'expected' => false],
+            'exact 2-part lower bound' => ['version' => '8.4.0', 'constraint' => '~8.4', 'expected' => true],
+            'higher minor inside 2-part major' => ['version' => '8.9.0', 'constraint' => '~8.4', 'expected' => true],
+            'next major above 2-part bound' => ['version' => '9.0.0', 'constraint' => '~8.4', 'expected' => false],
+            '1-part tilde accepts same major' => ['version' => '8.99.0', 'constraint' => '~8', 'expected' => true],
+            '1-part tilde rejects next major' => ['version' => '9.0.0', 'constraint' => '~8', 'expected' => false],
+            'or-combined tilde matches second branch' => ['version' => '8.5.2', 'constraint' => '~8.4.0 || ~8.5.0', 'expected' => true],
+            'or-combined tilde rejects outside both' => ['version' => '8.6.0', 'constraint' => '~8.4.0 || ~8.5.0', 'expected' => false],
+        ];
+    }
+
+    #[DataProvider('tildeConstraintCases')]
+    public function test_tilde_constraints_enforce_composer_upper_and_lower_bounds(string $version, string $constraint, bool $expected): void
+    {
+        $this->assertSame(
+            $expected,
+            $this->satisfies($version, $constraint),
+            sprintf('Expected %s %s satisfy %s', $version, $expected ? 'to' : 'not to', $constraint),
         );
     }
 
@@ -228,6 +260,16 @@ class ComposerManifestTest extends TestCase
         if (preg_match('/^\^(\S+)$/', $token, $matches) === 1) {
             $bound = $this->pad($matches[1]);
             $next = ((int) explode('.', $bound)[0] + 1).'.0.0';
+
+            return version_compare($version, $bound, '>=') && version_compare($version, $next, '<');
+        }
+
+        if (preg_match('/^~(\S+)$/', $token, $matches) === 1) {
+            $parts = explode('.', $matches[1]);
+            $bound = $this->pad($matches[1]);
+            $next = count($parts) >= 3
+                ? $parts[0].'.'.((int) $parts[1] + 1).'.0'
+                : ((int) $parts[0] + 1).'.0.0';
 
             return version_compare($version, $bound, '>=') && version_compare($version, $next, '<');
         }

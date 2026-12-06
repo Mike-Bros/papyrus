@@ -18,6 +18,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 use Livewire\Livewire;
 use Tests\Support\MintsTokens;
 use Tests\TestCase;
@@ -65,6 +66,8 @@ class AniListTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Sleep::fake();
 
         $this->user = User::factory()->create();
         $this->actingAs($this->user);
@@ -502,6 +505,7 @@ class AniListTest extends TestCase
 
         // Title 0 was cached, so only the other two were asked about.
         $this->assertSame(['Title 1', 'Title 2'], array_column($this->requests, 'title'));
+        Sleep::assertSequence([Sleep::for(ResolveAniListTitles::GAP_SECONDS)->seconds()]);
     }
 
     public function test_the_job_asks_about_distinct_titles_only(): void
@@ -546,6 +550,10 @@ class AniListTest extends TestCase
         $this->app->call([new ResolveAniListTitles($this->user->id, $run->id), 'handle']);
 
         Queue::assertPushed(ResolveAniListTitles::class);
+        Sleep::assertSequence(array_map(
+            static fn (): Sleep => Sleep::for(ResolveAniListTitles::GAP_SECONDS)->seconds(),
+            range(1, ResolveAniListTitles::TITLES_PER_PASS - 1),
+        ));
     }
 
     public function test_the_job_books_nothing_once_every_title_is_answered(): void
@@ -580,6 +588,10 @@ class AniListTest extends TestCase
             ResolveAniListTitles::class,
             'A refusal is not a reason to schedule more work this pass; the next tick is.',
         );
+        Sleep::assertSequence([
+            Sleep::for((int) config('papyrus.anilist.retry_delay_ms'))->milliseconds(),
+            Sleep::for((int) config('papyrus.anilist.max_backoff_seconds'))->seconds(),
+        ]);
     }
 
     public function test_the_job_does_nothing_for_another_readers_run(): void

@@ -7,6 +7,7 @@ use App\AniList\TitleResolver;
 use App\Models\SearchResult;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Sleep;
 
 /**
  * Looks up the titles a search run found, so the deduplicator can group them by
@@ -61,14 +62,14 @@ class ResolveAniListTitles implements ShouldQueue
      * inside the budget, and a run of 91 titles is then five passes rather than 91
      * jobs.
      */
-    private const TITLES_PER_PASS = 20;
+    public const TITLES_PER_PASS = 20;
 
     /**
      * Seconds to wait between two lookups.
      *
      * 2.0 against a measured limit of 30 a minute, so a pass stays just inside it.
      */
-    private const GAP_SECONDS = 2;
+    public const GAP_SECONDS = 2;
 
     public function __construct(public readonly int $userId, public readonly int $runId) {}
 
@@ -103,7 +104,7 @@ class ResolveAniListTitles implements ShouldQueue
             }
 
             if ($answered > 0) {
-                sleep(self::GAP_SECONDS);
+                Sleep::for(self::GAP_SECONDS)->seconds();
             }
 
             try {
@@ -116,7 +117,7 @@ class ResolveAniListTitles implements ShouldQueue
                  * nothing is lost: a refusal writes no cache row, so a title is never
                  * recorded as unknown because of a rate limit.
                  */
-                sleep(max(1, $e->retryAfter));
+                Sleep::for(max(1, $e->retryAfter))->seconds();
                 $refused = true;
 
                 break;

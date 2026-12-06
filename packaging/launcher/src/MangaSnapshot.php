@@ -80,19 +80,36 @@ use Throwable;
  */
 final class MangaSnapshot
 {
-    /** @var (callable(int): bool)|null Injected by the tests; null means ask the operating system. */
+    public const int WAIT_DEADLINE_SECONDS = 30;
+
+    /** @var (callable(int): bool) Injected by the tests; defaults to asking the operating system. */
     private $isAlive;
+
+    /** @var callable(): int */
+    private $clock;
+
+    /** @var callable(int): void */
+    private $pause;
 
     /**
      * @param  (callable(int): bool)|null  $isAlive  Overrides how liveness is answered, so that no
      *                                               test has to start a real process in order to test a
      *                                               refusal.
+     * @param  (callable(): int)|null  $clock  Overrides the wall clock for deadline tests.
+     * @param  (callable(int): void)|null  $pause  Overrides `sleep()` so deadline and choreography tests
+     *                                             do not sit idle for thirty seconds.
      */
     public function __construct(
         private readonly FileMover $mover = new LocalFileMover,
         ?callable $isAlive = null,
+        ?callable $clock = null,
+        ?callable $pause = null,
     ) {
         $this->isAlive = $isAlive ?? static fn (int $pid): bool => ProcessIdentity::isAlive($pid);
+        $this->clock = $clock ?? static fn (): int => time();
+        $this->pause = $pause ?? static function (int $seconds): void {
+            sleep($seconds);
+        };
     }
 
     /**
@@ -192,20 +209,20 @@ final class MangaSnapshot
             ))->attempted('pid');
         }
 
-        $deadline = time() + 30;
+        $deadline = ($this->clock)() + self::WAIT_DEADLINE_SECONDS;
 
-        while (time() < $deadline) {
+        while (($this->clock)() < $deadline) {
             if (! ($this->isAlive)($pid)) {
                 $note(sprintf('  Suwayomi (pid %d) has gone', $pid));
 
                 if ($settleSeconds > 0) {
-                    sleep($settleSeconds);
+                    ($this->pause)($settleSeconds);
                 }
 
                 return;
             }
 
-            sleep(1);
+            ($this->pause)(1);
         }
 
         throw (new RestoreRefused(sprintf(

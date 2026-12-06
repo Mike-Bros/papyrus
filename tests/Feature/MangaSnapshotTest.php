@@ -38,9 +38,13 @@ class MangaSnapshotTest extends TestCase
 {
     private string $workspace = '';
 
+    private int $waitedSeconds = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->waitedSeconds = 0;
 
         $this->workspace = sys_get_temp_dir().DIRECTORY_SEPARATOR.'papyrus-manga-'.bin2hex(random_bytes(6));
 
@@ -80,15 +84,32 @@ class MangaSnapshotTest extends TestCase
      * Time-based rather than count-based would make these tests slow and would still not be more
      * honest. The property under test is "does it keep asking", and a counter answers that.
      */
-    private function snapshot(int $aliveFor = 0, ?FileMover $mover = null): MangaSnapshot
+    private function snapshot(int $aliveFor = 0, ?FileMover $mover = null, bool $realClock = false): MangaSnapshot
     {
         $checks = 0;
-
-        return new MangaSnapshot($mover ?? new LocalFileMover, function (int $pid) use (&$checks, $aliveFor): bool {
+        $isAlive = function (int $pid) use (&$checks, $aliveFor): bool {
             $checks++;
 
             return $checks <= $aliveFor;
-        });
+        };
+
+        if ($realClock) {
+            return new MangaSnapshot($mover ?? new LocalFileMover, $isAlive);
+        }
+
+        $nowSeconds = time();
+
+        return new MangaSnapshot(
+            $mover ?? new LocalFileMover,
+            $isAlive,
+            static function () use (&$nowSeconds): int {
+                return $nowSeconds;
+            },
+            function (int $seconds) use (&$nowSeconds): void {
+                $nowSeconds += $seconds;
+                $this->waitedSeconds += $seconds;
+            },
+        );
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -127,6 +148,11 @@ class MangaSnapshotTest extends TestCase
         }
 
         $this->assertTrue($refused, 'a live process must refuse the copy');
+        $this->assertSame(
+            MangaSnapshot::WAIT_DEADLINE_SECONDS,
+            $this->waitedSeconds,
+            'it must wait the full deadline before refusing',
+        );
         $this->assertFileDoesNotExist(
             $target,
             'the refusal has to arrive before the copy, or it is not a refusal',
@@ -147,6 +173,7 @@ class MangaSnapshotTest extends TestCase
         // Alive for the first three checks.
         $this->snapshot(aliveFor: 3)->capture($source, $target, 4242, 0);
 
+        $this->assertSame(3, $this->waitedSeconds, 'it should wait one second between each live check');
         $this->assertFileExists($target, 'it gave up on a process that did eventually go');
     }
 
@@ -398,7 +425,7 @@ class MangaSnapshotTest extends TestCase
     {
         $started = microtime(true);
 
-        $this->snapshot()->capture($this->source(), $this->target(), 4242, 1);
+        $this->snapshot(realClock: true)->capture($this->source(), $this->target(), 4242, 1);
 
         $this->assertFileExists($this->target());
         $this->assertGreaterThanOrEqual(
@@ -418,7 +445,7 @@ class MangaSnapshotTest extends TestCase
     {
         $started = microtime(true);
 
-        $this->snapshot()->capture($this->source(), $this->target(), 4242, 0);
+        $this->snapshot(realClock: true)->capture($this->source(), $this->target(), 4242, 0);
 
         $this->assertLessThan(
             0.9,
