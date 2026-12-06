@@ -19,7 +19,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: papyrus:local
+    # Set PAPYRUS_IMAGE to a published GHCR tag to run a release image. Leave it
+    # unset to build and run a local image.
+    image: ${PAPYRUS_IMAGE:-papyrus:local}
     restart: unless-stopped
     ports:
       - "${PAPYRUS_PORT:-8000}:8000"
@@ -46,7 +48,7 @@ services:
       start_period: 20s
 
   papyrus-worker:
-    image: papyrus:local
+    image: ${PAPYRUS_IMAGE:-papyrus:local}
     restart: unless-stopped
     command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=0"]
     env_file:
