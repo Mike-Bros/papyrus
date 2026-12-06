@@ -263,7 +263,7 @@ new class extends Component {
                         </div>
 
                         @if ($import !== null)
-                            <div @if ($import['phase'] === 'running') wire:poll.3s @endif>
+                            <div @if ($import['phase'] === 'running') wire:poll.3s.visible @endif>
                                 @if ($import['phase'] === 'running')
                                     {{--
                                         Two states, not one.

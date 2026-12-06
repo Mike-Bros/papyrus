@@ -508,7 +508,7 @@ new #[Title('Move to another source')] class extends Component {
                 directive sits on the block that shows progress, and a directive on
                 an empty element is not reliably started at all.
             --}}
-            <div wire:poll.{{ $this::REFRESH_MS / 1000 }}s>
+            <div wire:poll.{{ $this::REFRESH_MS / 1000 }}s.visible>
                 <flux:card class="p-4">
                     <div class="flex items-center justify-between gap-4">
                         <flux:heading size="sm" level="3">{{ __('Searching the other sources') }}</flux:heading>

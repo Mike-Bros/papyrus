@@ -41,6 +41,7 @@
         <button
             type="button"
             data-rating-star
+            data-rating-value="{{ $star }}"
             role="radio"
             class="rating-star"
             style="--index: {{ $star }};"

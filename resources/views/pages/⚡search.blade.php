@@ -1021,7 +1021,7 @@ new class extends AdultContentPage
                 the poll starts, and unmounting the block when the run finishes stops it,
                 which is the same stop condition without needing a bound value.
             --}}
-            <div wire:poll.3s>
+            <div wire:poll.3s.visible>
                 <div class="glass rounded-2xl p-4">
                     <div class="flex items-center justify-between gap-4">
                         <span class="flex items-center gap-2.5 text-sm font-medium">

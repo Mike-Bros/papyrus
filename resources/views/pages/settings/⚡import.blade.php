@@ -1402,7 +1402,7 @@ new class extends Component
                     @endphp
 
                     @if ($isQueued || $run !== null)
-                        <div @if ($this->shouldPoll()) wire:poll.3s @endif>
+                        <div @if ($this->shouldPoll()) wire:poll.3s.visible @endif>
                             @if ($isQueued)
                                 <div class="flex items-center gap-2">
                                     <span class="size-2 rounded-full bg-zinc-400" aria-hidden="true"></span>

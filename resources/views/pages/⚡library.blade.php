@@ -1083,7 +1083,7 @@ new class extends Component
             <div
                 class="mt-3 rounded-lg border border-zinc-200 p-3 text-sm dark:border-white/10"
                 @if ($progress['running'] && ! $progress['stalled'])
-                    wire:poll.3s
+                    wire:poll.3s.visible
                 @endif
             >
                 @if ($progress['stalled'])

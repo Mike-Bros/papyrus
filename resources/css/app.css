@@ -1091,6 +1091,31 @@ dialog[data-flux-modal]::backdrop {
     -webkit-backdrop-filter: blur(10px) saturate(80%);
 }
 
+/* Instant visual feedback for optimistic binary toggles while Livewire persists the change. */
+[data-optimistic-toggle][data-optimistic-pressed="true"] {
+    background-color: var(--color-zinc-200);
+    border-color: var(--color-zinc-300);
+    color: var(--color-zinc-900);
+}
+
+:where(.dark, .dark *) [data-optimistic-toggle][data-optimistic-pressed="true"] {
+    background-color: rgb(255 255 255 / 0.12);
+    border-color: rgb(255 255 255 / 0.14);
+    color: var(--color-white);
+}
+
+[data-optimistic-toggle][data-optimistic-pressed="false"] {
+    background-color: transparent;
+    border-color: var(--color-zinc-300);
+    color: var(--color-zinc-700);
+}
+
+:where(.dark, .dark *) [data-optimistic-toggle][data-optimistic-pressed="false"] {
+    background-color: transparent;
+    border-color: rgb(255 255 255 / 0.1);
+    color: var(--color-zinc-300);
+}
+
 /* Motion is a preference, not a mandate. */
 @media (prefers-reduced-motion: reduce) {
     .stagger-enter > * {

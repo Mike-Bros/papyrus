@@ -1427,14 +1427,19 @@ new class extends Component
                                         wire:click="toggleLibrary"
                                         wire:loading.attr="disabled"
                                         data-tour="add-to-library"
+                                        data-optimistic-toggle
+                                        data-label-on="{{ __('In library') }}"
+                                        data-label-off="{{ __('Add to library') }}"
+                                        aria-pressed="{{ $this->state->in_library ? 'true' : 'false' }}"
                                     >
-                                        {{ $this->state->in_library ? __('In library') : __('Add to library') }}
+                                        <span data-optimistic-label>{{ $this->state->in_library ? __('In library') : __('Add to library') }}</span>
                                     </flux:button>
 
                                     <flux:button
                                         :variant="$this->state->favourited_at ? 'filled' : 'outline'"
                                         icon="heart"
                                         wire:click="toggleFavourite"
+                                        data-optimistic-toggle
                                         aria-label="{{ __('Favourite') }}"
                                         aria-pressed="{{ $this->state->favourited_at ? 'true' : 'false' }}"
                                     />
@@ -1443,6 +1448,7 @@ new class extends Component
                                         :variant="$this->state->read_later_at ? 'filled' : 'outline'"
                                         icon="clock"
                                         wire:click="toggleReadLater"
+                                        data-optimistic-toggle
                                         aria-label="{{ __('Read later') }}"
                                         aria-pressed="{{ $this->state->read_later_at ? 'true' : 'false' }}"
                                     />
@@ -1742,7 +1748,7 @@ new class extends Component
                 --}}
                 <div
                     class="rounded-2xl border border-zinc-200/90 dark:border-white/[0.07]"
-                    wire:poll.1500ms
+                    wire:poll.1500ms.visible
                 >
                     <div class="flex items-center gap-3 px-4 py-6">
                         <flux:icon name="arrow-path" class="size-5 shrink-0 animate-spin text-zinc-400" />
@@ -1798,7 +1804,7 @@ new class extends Component
                 <ul
                     class="overflow-hidden rounded-2xl border border-zinc-200/90 dark:border-white/[0.07]"
                     @if ($this->fetchingSeries && $this->chapterCount > 0)
-                        wire:poll.2000ms
+                        wire:poll.2000ms.visible
                     @endif
                 >
                     @php([$from, $to] = $this->formatting->visibleRange($this->visibleCount, $this->page, self::PER_PAGE))
@@ -1808,6 +1814,7 @@ new class extends Component
 
                         <li
                             @if ($loop->first) data-tour="first-chapter" @endif
+                            data-optimistic-read-row
                             class="group flex items-center gap-3 border-b border-zinc-200/70 px-3.5 py-2.5 transition-colors last:border-b-0 hover:bg-zinc-100/60 sm:px-4 dark:border-white/[0.05] dark:hover:bg-white/[0.03]"
                         >
                             {{--
@@ -1828,6 +1835,7 @@ new class extends Component
                             wire:click="toggleRead({{ (int) $chapter['id'] }})"
                             wire:loading.attr="disabled"
                             data-test="read-toggle"
+                            data-optimistic-read-toggle
                             aria-pressed="{{ $state?->is_read ? 'true' : 'false' }}"
                             aria-label="{{ $state?->is_read
                                 ? __('Mark :name unread', ['name' => $chapterName])
@@ -1845,9 +1853,10 @@ new class extends Component
                             <a
                                 href="{{ $this->formatting->chapterUrl($this->manga, (int) $chapter['id']) }}"
                                 wire:navigate
+                                data-optimistic-read-link
                                 class="min-w-0 flex-1 truncate text-sm transition-colors {{ $state?->is_read ? 'text-zinc-400 dark:text-zinc-500' : 'font-medium text-zinc-800 hover:text-vermilion-600 dark:text-zinc-100 dark:hover:text-vermilion-400' }}"
                             >
-                                <span @class(['line-through decoration-zinc-400/60 opacity-70' => $state?->is_read])>
+                                <span data-optimistic-read-title @class(['line-through decoration-zinc-400/60 opacity-70' => $state?->is_read])>
                                     {{ filled($chapter['name']) ? $chapter['name'] : __('Chapter :number', ['number' => $chapter['chapterNumber'] ?? '?']) }}
                                 </span>
 

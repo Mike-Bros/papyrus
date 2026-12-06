@@ -1027,7 +1027,7 @@ new #[Title('Move a whole source')] class extends Component
             19:32:38 and the card still read "Looking up" at 19:33:10; run 5 was ready
             19:39:40 and it was the same seconds later.
         --}}
-        <div wire:poll.{{ $this::REFRESH_MS / 1000 }}s>
+        <div wire:poll.{{ $this::REFRESH_MS / 1000 }}s.visible>
             <flux:card class="space-y-3 p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <flux:heading size="sm" level="3">

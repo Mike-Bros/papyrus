@@ -238,4 +238,219 @@
         });
     })();
 
+    {{-- Optimistic UI for fast, reversible toggle clicks.
+         Livewire remains the source of truth: morph reconciles the DOM on success, and a failed
+         request runs the saved rollback callbacks so the UI never drifts from persisted state. --}}
+    (function () {
+        'use strict';
+
+        var pendingRollbacks = [];
+
+        function clearRollbacks() {
+            pendingRollbacks.length = 0;
+        }
+
+        function rollbackAll() {
+            while (pendingRollbacks.length > 0) {
+                var restore = pendingRollbacks.pop();
+                try {
+                    restore();
+                } catch (error) {
+                    // Ignore nodes that were already removed from the document.
+                }
+            }
+        }
+
+        function handleRatingClick(star) {
+            var group = star.closest('[data-rating]');
+
+            if (!group) {
+                return;
+            }
+
+            var stars = group.querySelectorAll('[data-rating-star]');
+            var value = Number(star.getAttribute('data-rating-value'));
+
+            if (!value || !stars.length) {
+                return;
+            }
+
+            var previousRating = group.style.getPropertyValue('--rating');
+            var previousChecked = [];
+
+            for (var i = 0; i < stars.length; i++) {
+                previousChecked.push(stars[i].getAttribute('aria-checked'));
+            }
+
+            var clearing = star.getAttribute('aria-checked') === 'true';
+            var nextRating = clearing ? 0 : value;
+
+            group.style.setProperty('--rating', String(nextRating));
+
+            for (var j = 0; j < stars.length; j++) {
+                var isSelected = !clearing && stars[j] === star;
+                stars[j].setAttribute('aria-checked', isSelected ? 'true' : 'false');
+            }
+
+            pendingRollbacks.push(function () {
+                group.style.setProperty('--rating', previousRating);
+
+                for (var k = 0; k < stars.length; k++) {
+                    if (previousChecked[k] === null) {
+                        stars[k].removeAttribute('aria-checked');
+                    } else {
+                        stars[k].setAttribute('aria-checked', previousChecked[k]);
+                    }
+                }
+            });
+        }
+
+        function handleToggleClick(button) {
+            var previousPressed = button.getAttribute('aria-pressed');
+            var previousOptimistic = button.getAttribute('data-optimistic-pressed');
+            var labelEl = button.querySelector('[data-optimistic-label]');
+            var previousLabel = labelEl ? labelEl.textContent : null;
+            var nextPressed = previousPressed !== 'true';
+
+            button.setAttribute('aria-pressed', nextPressed ? 'true' : 'false');
+            button.setAttribute('data-optimistic-pressed', nextPressed ? 'true' : 'false');
+
+            if (labelEl) {
+                var nextLabel = nextPressed
+                    ? button.getAttribute('data-label-on')
+                    : button.getAttribute('data-label-off');
+
+                if (nextLabel !== null) {
+                    labelEl.textContent = nextLabel;
+                }
+            }
+
+            pendingRollbacks.push(function () {
+                if (previousPressed === null) {
+                    button.removeAttribute('aria-pressed');
+                } else {
+                    button.setAttribute('aria-pressed', previousPressed);
+                }
+
+                if (previousOptimistic === null) {
+                    button.removeAttribute('data-optimistic-pressed');
+                } else {
+                    button.setAttribute('data-optimistic-pressed', previousOptimistic);
+                }
+
+                if (labelEl && previousLabel !== null) {
+                    labelEl.textContent = previousLabel;
+                }
+            });
+        }
+
+        function handleReadToggleClick(button) {
+            var row = button.closest('[data-optimistic-read-row]');
+
+            if (!row) {
+                return;
+            }
+
+            var link = row.querySelector('[data-optimistic-read-link]');
+            var title = row.querySelector('[data-optimistic-read-title]');
+            var previousPressed = button.getAttribute('aria-pressed');
+            var previousButtonClass = button.className;
+            var previousLinkClass = link ? link.className : null;
+            var previousTitleClass = title ? title.className : null;
+            var nextRead = previousPressed !== 'true';
+
+            button.setAttribute('aria-pressed', nextRead ? 'true' : 'false');
+
+            button.classList.toggle('bg-moss-500/15', nextRead);
+            button.classList.toggle('text-moss-600', nextRead);
+            button.classList.toggle('dark:text-moss-400', nextRead);
+            button.classList.toggle('bg-zinc-200/70', !nextRead);
+            button.classList.toggle('text-zinc-400', !nextRead);
+            button.classList.toggle('dark:bg-white/[0.06]', !nextRead);
+            button.classList.toggle('dark:text-zinc-500', !nextRead);
+
+            if (link) {
+                link.classList.toggle('text-zinc-400', nextRead);
+                link.classList.toggle('dark:text-zinc-500', nextRead);
+                link.classList.toggle('font-medium', !nextRead);
+                link.classList.toggle('text-zinc-800', !nextRead);
+                link.classList.toggle('dark:text-zinc-100', !nextRead);
+            }
+
+            if (title) {
+                title.classList.toggle('line-through', nextRead);
+                title.classList.toggle('decoration-zinc-400/60', nextRead);
+                title.classList.toggle('opacity-70', nextRead);
+            }
+
+            pendingRollbacks.push(function () {
+                if (previousPressed === null) {
+                    button.removeAttribute('aria-pressed');
+                } else {
+                    button.setAttribute('aria-pressed', previousPressed);
+                }
+
+                button.className = previousButtonClass;
+
+                if (link && previousLinkClass !== null) {
+                    link.className = previousLinkClass;
+                }
+
+                if (title && previousTitleClass !== null) {
+                    title.className = previousTitleClass;
+                }
+            });
+        }
+
+        document.addEventListener('click', function (event) {
+            var target = event.target;
+
+            if (!target || typeof target.closest !== 'function') {
+                return;
+            }
+
+            var star = target.closest('[data-rating-star]');
+            if (star) {
+                handleRatingClick(star);
+                return;
+            }
+
+            var readToggle = target.closest('[data-optimistic-read-toggle]');
+            if (readToggle) {
+                handleReadToggleClick(readToggle);
+                return;
+            }
+
+            var toggle = target.closest('[data-optimistic-toggle]');
+            if (toggle) {
+                handleToggleClick(toggle);
+            }
+        });
+
+        var hooksRegistered = false;
+
+        function registerHooks() {
+            if (hooksRegistered || typeof Livewire === 'undefined' || typeof Livewire.hook !== 'function') {
+                return;
+            }
+
+            hooksRegistered = true;
+
+            Livewire.hook('morphed', function () {
+                clearRollbacks();
+            });
+
+            Livewire.hook('request', function (payload) {
+                if (payload && typeof payload.fail === 'function') {
+                    payload.fail(function () {
+                        rollbackAll();
+                    });
+                }
+            });
+        }
+
+        registerHooks();
+        document.addEventListener('livewire:init', registerHooks);
+    })();
+
 </script>

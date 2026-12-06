@@ -706,7 +706,7 @@ new class extends Component {
                     @endphp
 
                     @if ($this->runModalOpen && $isRunning)
-                        <div wire:poll.3s>
+                        <div wire:poll.3s.visible>
                     @else
                         <div>
                     @endif
@@ -813,7 +813,7 @@ new class extends Component {
                     @endphp
 
                     @if ($this->runModalOpen && $liveIsRunning)
-                        <div wire:poll.3s>
+                        <div wire:poll.3s.visible>
                     @else
                         <div>
                     @endif
@@ -1011,7 +1011,7 @@ new class extends Component {
             stage, written by the job as it goes.
         --}}
         <flux:card class="mb-6 space-y-4 p-4">
-            <div @if ($this->shouldPoll()) wire:poll.3s @endif>
+            <div @if ($this->shouldPoll()) wire:poll.3s.visible @endif>
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <flux:heading level="3" class="text-base">{{ __('Save a backup now') }}</flux:heading>
 
@@ -1090,7 +1090,7 @@ new class extends Component {
             RESTORING_SETTINGS, then SUCCESS or FAILURE.
         --}}
         <flux:card class="mb-6 space-y-4 p-4">
-            <div @if ($this->shouldPollRestore()) wire:poll.3s @endif>
+            <div @if ($this->shouldPollRestore()) wire:poll.3s.visible @endif>
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <flux:heading level="3" class="text-base">{{ __('Putting one back, without stopping anything') }}</flux:heading>
 
@@ -1203,7 +1203,7 @@ new class extends Component {
             toggles that are not choices.
         --}}
         <flux:card class="mb-6 space-y-4 p-4">
-            <div @if ($this->shouldPollExport()) wire:poll.3s @endif>
+            <div @if ($this->shouldPollExport()) wire:poll.3s.visible @endif>
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <flux:heading level="3" class="text-base">{{ __('Export for another reader app') }}</flux:heading>
 
