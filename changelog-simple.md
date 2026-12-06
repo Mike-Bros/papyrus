@@ -19,6 +19,10 @@ iPhone and iPad can add it to the Home Screen. Settings > About has an Install P
 your browser offers one. The app still needs the server, and it only keeps the public app shell
 and an offline page in the browser, never your library or downloaded chapters.
 
+### Build tools refreshed
+
+The frontend build tools and Tailwind CSS were updated to newer versions.
+
 ## Version 1.6.0, 6 December 2026
 
 ### Your Mihon backup brings the shelf with it
