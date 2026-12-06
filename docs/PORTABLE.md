@@ -3,8 +3,8 @@
 The portable shape: a folder you copy anywhere and run. No installer, no registry, no administrator
 rights.
 
-> **Release status (2026-11-07).** 1.5.9 is published, including a portable zip
-> with a SHA-256 sidecar. The 1.5.9 zip was built, content and hash verified, and its
+> **Release status (2026-12-06).** 1.6.0 is published, including a portable zip
+> with a SHA-256 sidecar. The 1.6.0 zip was built, content and hash verified, and its
 > uploaded copy was downloaded again with a matching SHA-256; the clean-machine C: and D:
 > runs below remain the 1.5.6 evidence. See [RELEASE-STATUS.md](RELEASE-STATUS.md).
 
@@ -41,12 +41,12 @@ What is true today:
 | | |
 | --- | --- |
 | The data location rule | implemented and tested |
-| The 1.5.9 archive builder | built and content/hash verified on 2026-11-07; the uploaded copy was re-downloaded with a matching SHA-256 |
-| An archive anyone can download | **yes, 1.5.9 with a SHA-256 sidecar** |
-| A clean first launch with source reading | **1.5.6 passed on C: and D: on 2026-11-05; 1.5.7, 1.5.8, and 1.5.9 clean-machine not repeated** |
+| The 1.6.0 archive builder | built and content/hash verified on 2026-12-06; the uploaded copy was re-downloaded with a matching SHA-256 |
+| An archive anyone can download | **yes, 1.6.0 with a SHA-256 sidecar** |
+| A clean first launch with source reading | **1.5.6 passed on C: and D: on 2026-11-05; 1.5.7 through 1.6.0 clean-machine not repeated** |
 
-The 1.5.9 zip was built from `9c823d4` at 299,849,028 bytes with SHA-256
-`01ef92717952332cbc3fce70386ffc586b0394a65a212fe2d17553973331b3ca`. The uploaded copy was
+The 1.6.0 zip was built from `bf86488` at 300,346,519 bytes with SHA-256
+`c7b6ec90c7cfddd0395dc16e383b7cfcaed85280eb476c47d752fedb569c16d0`. The uploaded copy was
 downloaded again and its SHA-256 matches. It has not been run on a clean guest; the 1.5.6
 C: and D: runs above remain the clean-machine evidence.
 

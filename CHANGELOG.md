@@ -21,7 +21,7 @@ checkable: each carries the commit that made the change.
 
 ---
 
-## 1.6.0 - 2026-12-05
+## 1.6.0 - 2026-12-06
 
 A Mihon import release: a `.tachibk` now brings the shelf, bookmarks, page positions, and reading history with it, and server installs can run Papyrus as a Docker Compose stack. Dependency and security updates are included.
 

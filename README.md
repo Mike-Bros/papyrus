@@ -46,22 +46,24 @@ this is not something to monetise.
 ## Status
 
 Discovery and the read path work in the checkout and have been walked against live Suwayomi.
-The 1.5.9 manual installer tour passed on 2026-11-07 on a clean guest, including a
-source read and the first-run tour. The 1.5.9 automated clean-machine gate passed every check
-on the same day, including a real chapter page. The 1.5.9 portable zip
-was built, content and hash verified, and its uploaded copy was downloaded again with a
-matching SHA-256; the clean-machine C: and D: runs remain the 1.5.6 evidence. Each new build
-must run all of them again; an earlier version's pass is not evidence for a later one. Search,
-source management, health, downloads, migration between sources, the series page, the reader
-and settings are implemented.
+The 1.6.0 real setup was run on a clean guest; the installed app launched and registered, and
+the clean Mihon fixture landed all three shelves and filed five series under missing sources
+because their four extensions were not installed. The 1.6.0 automated clean-machine gate passed
+every check on the same build, including a real chapter page. The 1.6.0 portable zip was built,
+content and hash verified, and its uploaded copy was downloaded again with a matching SHA-256;
+the clean-machine C: and D: runs remain the 1.5.6 evidence. Each new build must run all of them
+again; an earlier version's pass is not evidence for a later one. Search, source management,
+health, downloads, migration between sources, the series page, the reader and settings are
+implemented.
 
-**Release status.** 1.5.9 is the current release, published on 2026-11-07. It refreshes an
-extension's Update button as soon as its update finishes and adds `Update all` with a pending
-count to the Installed sources view. 1.5.8 was the visual pass over the landing, library,
-series, reader, search, browse, sources, health, insights, and settings pages. 1.5.7 added
-Spanish, French, and Brazilian Portuguese across the application, the Windows installer, and
-the packaged launcher. 1.5.1 was built and proven locally but was not published. See
-[docs/RELEASE-STATUS.md](docs/RELEASE-STATUS.md).
+**Release status.** 1.6.0 is the current release, published on 2026-12-06. It adds Mihon
+`.tachibk` import parity: shelves, bookmarks, the last page read, reading days, resume pointers,
+and extension matching, plus the Docker Compose server deployment and the late-November
+security updates. 1.5.9 added the immediate extension-update refresh and `Update all`; 1.5.8
+was the visual pass over the landing, library, series, reader, search, browse, sources, health,
+insights, and settings pages. 1.5.7 added Spanish, French, and Brazilian Portuguese across the
+application, the Windows installer, and the packaged launcher. 1.5.1 was built and proven
+locally but was not published. See [docs/RELEASE-STATUS.md](docs/RELEASE-STATUS.md).
 
 **Repository history.** The public history was rewritten on 2026-11-01 to remove the
 design-review screenshots and machine-identity values. Commit hashes in historical notes
@@ -846,7 +848,7 @@ something to monetise.
 | **[CHANGELOG.md](CHANGELOG.md)** | Every user-visible change, with the commit that made it |
 | [changelog-simple.md](changelog-simple.md) | The same release notes for a reader rather than a developer |
 | [docs/RELEASE-STATUS.md](docs/RELEASE-STATUS.md) | What is published, what is not, and the current release decision |
-| [docs/PORTABLE.md](docs/PORTABLE.md) | Running without installing. The 1.5.9 zip is published with a SHA-256 sidecar; the clean-machine C: and D: runs remain the 1.5.6 evidence |
+| [docs/PORTABLE.md](docs/PORTABLE.md) | Running without installing. The 1.6.0 zip is published with a SHA-256 sidecar; the clean-machine C: and D: runs remain the 1.5.6 evidence |
 | [docs/DOCKER.md](docs/DOCKER.md) | Running Papyrus and Suwayomi as a Docker Compose stack for a server install |
 | [docs/STAGING.md](docs/STAGING.md) | The staging branch, its container workflow, the deploy webhook, and rollback |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | What this deployment does and does not protect you from, and the three secrets in it |

@@ -7,10 +7,24 @@ promised.
 Everything here is based on what was measured on this machine, and each finding names the
 measurement. Where something is a judgement call rather than a fact it says so.
 
-## Current delivery status, 2026-11-07
+## Current delivery status, 2026-12-06
 
-The 1.5.9 release is published, tagged `v1.5.9` at `83750b7`, and is the current
-release. It adds the immediate extension-update refresh and the `Update all` control on
+The 1.6.0 release is published, tagged `v1.6.0` at `5121555`, and is the current
+release. It adds Mihon `.tachibk` import parity, the Docker Compose server deployment,
+and the late-November security updates. The installer is 258,370,295 bytes with SHA-256
+`d6c537e3d30a54561ef6dbc0839a71e8f923a2b7044ce0641ef27479e5f051f5`; the portable is
+300,346,519 bytes with SHA-256
+`c7b6ec90c7cfddd0395dc16e383b7cfcaed85280eb476c47d752fedb569c16d0`. Both are recorded in
+`releases/1.6.0.json`, and the uploaded setup, portable, and sidecar were downloaded again
+with matching SHA-256 values. The automated Windows Sandbox gate passed every check on
+the 1.6.0 install on 2026-12-06, and the manual install launched and registered the app;
+the clean Mihon fixture landed all three shelves and filed five series under missing sources
+because the four extensions were not installed. The full suite on the packaged PHP 8.5.12
+passed 3,234 tests with 57,654 assertions, and the six gates passed. The clean-machine
+portable C: and D: runs remain the 1.5.6 evidence and have not been repeated for 1.5.7
+through 1.6.0. Release: https://github.com/graynb25/papyrus/releases/tag/v1.6.0.
+
+The 1.5.9 release is published, tagged `v1.5.9` at `83750b7`, and precedes it. It adds the immediate extension-update refresh and the `Update all` control on
 the Installed sources view. The installer is 257,929,710 bytes with SHA-256
 `87bf37f597a354b46f9069949de7c33652c9bbcc97f014e5f686c0336b7a00b5`; the portable is
 299,849,028 bytes with SHA-256

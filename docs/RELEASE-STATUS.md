@@ -1,8 +1,8 @@
 ﻿# Release status
 
-Updated 2026-12-05.
+Updated 2026-12-06.
 
-- **1.6.0 is built and verified, publication pending.** It adds Mihon `.tachibk` import
+- **1.6.0 is published.** It adds Mihon `.tachibk` import
   parity (shelves, bookmarks, last page read, reading days, resume pointers, and extension
   matching), the Docker Compose server deployment, and the late-November security updates. The
   full suite passed 3,234 tests with 57,654 assertions in the checkout and again on the packaged
@@ -16,7 +16,10 @@ Updated 2026-12-05.
   SHA-256 `d6c537e3d30a54561ef6dbc0839a71e8f923a2b7044ce0641ef27479e5f051f5`; the portable is
   300,346,519 bytes, SHA-256
   `c7b6ec90c7cfddd0395dc16e383b7cfcaed85280eb476c47d752fedb569c16d0`. Both are recorded in
-  [`releases/1.6.0.json`](../releases/1.6.0.json). The tag and publication follow the CI run.
+  [`releases/1.6.0.json`](../releases/1.6.0.json). It is tagged `v1.6.0` at `5121555`
+  and published at https://github.com/graynb25/papyrus/releases/tag/v1.6.0. The uploaded
+  setup, portable, and sidecar were downloaded again and their SHA-256 values match. Candidate
+  CI run 47612190511 passed in 7m1s on `5121555`.
 - **1.5.9 is published.** It adds the immediate
   extension-update refresh and the `Update all` control on the Installed sources view. The
   full suite on the packaged PHP 8.5.12 passed 3,193 tests with 57,459 assertions, and the

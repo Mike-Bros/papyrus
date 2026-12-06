@@ -3,14 +3,13 @@
 The same release notes as [CHANGELOG.md](CHANGELOG.md), written for a reader rather than a developer.
 No commit hashes, no file names, no jargon.
 
-> **Release status (2026-12-05).** 1.6.0 is in preparation and 1.5.9 is the current
-> published release. 1.5.8 is kept for rollback. 1.5.1 was built and proven locally but
-> was not published. See
+> **Release status (2026-12-06).** 1.6.0 is the current published release. 1.5.9 is
+> kept for rollback. 1.5.1 was built and proven locally but was not published. See
 > [docs/RELEASE-STATUS.md](docs/RELEASE-STATUS.md).
 
 ---
 
-## Version 1.6.0, 5 December 2026
+## Version 1.6.0, 6 December 2026
 
 ### Your Mihon backup brings the shelf with it
 
