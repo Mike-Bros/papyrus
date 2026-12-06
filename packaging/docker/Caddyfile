@@ -1,0 +1,15 @@
+{
+	admin off
+	auto_https off
+
+	# Match packaging/frankenphp/Caddyfile: cap threads so memory_limit * max_threads stays bounded on small hosts.
+	frankenphp {
+		max_threads 8
+	}
+}
+
+http://:8000 {
+	root /app/public
+	encode zstd br gzip
+	php_server
+}

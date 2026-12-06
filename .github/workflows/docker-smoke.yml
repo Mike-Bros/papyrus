@@ -1,0 +1,21 @@
+name: docker-smoke
+
+# On-demand only so PRs and pushes never spend Linux runner minutes automatically.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Docker smoke test
+        run: bash packaging/docker/smoke-test.sh papyrus:ci

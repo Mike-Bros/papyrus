@@ -20,6 +20,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted reverse proxies
+    |--------------------------------------------------------------------------
+    |
+    | Empty by default so loopback desktop installs ignore X-Forwarded-* headers.
+    | Set to "*" or a comma-separated list of proxy IPs/CIDRs when terminating
+    | TLS at a reverse proxy (Nginx, Caddy, Traefik).
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES', ''),
+
+    /*
+    |--------------------------------------------------------------------------
     | Reader languages
     |--------------------------------------------------------------------------
     |
