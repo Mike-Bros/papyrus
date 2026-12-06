@@ -16,6 +16,9 @@ pull the new image and restart the stack.
 The workflow refuses to run from any branch other than `staging`. It only calls the deploy
 webhook when the staging environment has a webhook URL configured.
 
+These are staging tags. Production releases use `docker-release.yml` and publish the versioned
+image; see [DOCKER.md](DOCKER.md#published-images).
+
 ## Repository setup
 
 Create an environment named `staging` under **Settings > Environments**, then add these

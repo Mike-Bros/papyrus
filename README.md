@@ -51,7 +51,8 @@ the clean Mihon fixture landed all three shelves and filed five series under mis
 because their four extensions were not installed. The 1.6.0 automated clean-machine gate passed
 every check on the same build, including a real chapter page. The 1.6.0 portable zip was built,
 content and hash verified, and its uploaded copy was downloaded again with a matching SHA-256;
-the clean-machine C: and D: runs remain the 1.5.6 evidence. Each new build must run all of them
+the clean-machine C: and D: runs remain the 1.5.6 evidence. The owner confirmed the imported
+library running on the homelab on 2026-12-06. Each new build must run all of them
 again; an earlier version's pass is not evidence for a later one. Search, source management,
 health, downloads, migration between sources, the series page, the reader and settings are
 implemented.
@@ -59,7 +60,9 @@ implemented.
 **Release status.** 1.6.0 is the current release, published on 2026-12-06. It adds Mihon
 `.tachibk` import parity: shelves, bookmarks, the last page read, reading days, resume pointers,
 and extension matching, plus the Docker Compose server deployment and the late-November
-security updates. 1.5.9 added the immediate extension-update refresh and `Update all`; 1.5.8
+security updates. The 1.6.0 server image is published at
+`ghcr.io/graynb25/papyrus:1.6.0` with `1.6`, `1`, and `latest` aliases, for `linux/amd64`.
+1.5.9 added the immediate extension-update refresh and `Update all`; 1.5.8
 was the visual pass over the landing, library, series, reader, search, browse, sources, health,
 insights, and settings pages. 1.5.7 added Spanish, French, and Brazilian Portuguese across the
 application, the Windows installer, and the packaged launcher. 1.5.1 was built and proven

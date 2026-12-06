@@ -24,6 +24,12 @@ passed 3,234 tests with 57,654 assertions, and the six gates passed. The clean-m
 portable C: and D: runs remain the 1.5.6 evidence and have not been repeated for 1.5.7
 through 1.6.0. Release: https://github.com/graynb25/papyrus/releases/tag/v1.6.0.
 
+The 1.6.0 production container image is published at
+`ghcr.io/graynb25/papyrus:1.6.0` for `linux/amd64`, with `1.6`, `1`, and `latest` aliases.
+Its digest is `sha256:eb1b064284292c7b613850d7f034a67ae1bb2fd6e2369817903029474aedd1bd`.
+The image was built from the `v1.6.0` tag by `docker-release` run 47659327077. The GHCR
+package is private by default.
+
 The 1.5.9 release is published, tagged `v1.5.9` at `83750b7`, and precedes it. It adds the immediate extension-update refresh and the `Update all` control on
 the Installed sources view. The installer is 257,929,710 bytes with SHA-256
 `87bf37f597a354b46f9069949de7c33652c9bbcc97f014e5f686c0336b7a00b5`; the portable is
@@ -439,6 +445,18 @@ some point in every project that has ever shipped one.
     actually resolves. This is the step that catches "released to the wrong tag".
 
 Steps 5 and 10 are the two that catch real problems and the two that get skipped.
+
+### The container image
+
+A stable GitHub release publishes a server image from the same tag. The `docker-release`
+workflow checks three things before it pushes: the tag is on `main`, `VERSION` matches the
+tag, and the `Dockerfile` exists. It publishes the exact version, then moves the major,
+minor, and `latest` tags only when the release is the current `main` version. A prerelease
+publishes only its exact version.
+
+The image is `linux/amd64` and uses the same Dockerfile as a local Compose build. The GHCR
+package is private by default, so a server authenticates with a token that can read packages.
+The pull and Compose commands are in [DOCKER.md](DOCKER.md#published-images).
 
 An upgrade release also needs the manual sandbox upgrade drill: install the previous release,
 upgrade to the new one, force a migration failure, run `papyrus rollback`, then reinstall the

@@ -30,6 +30,39 @@ This setup runs Papyrus (web + queue worker) alongside Suwayomi-Server (`v2.4+` 
    docker compose exec papyrus-web php artisan suwayomi:check
    ```
 
+## Published images
+
+Stable releases publish the server image to GitHub Container Registry:
+
+| Tag | Meaning |
+| --- | --- |
+| `ghcr.io/graynb25/papyrus:1.6.0` | the exact 1.6.0 release |
+| `ghcr.io/graynb25/papyrus:1.6` | the newest 1.6.x release |
+| `ghcr.io/graynb25/papyrus:1` | the newest 1.x release |
+| `ghcr.io/graynb25/papyrus:latest` | the newest stable release |
+
+The exact version is built once from the release tag. The moving tags change only when a
+newer stable release is published. A prerelease publishes only its exact version. Images are
+`linux/amd64`. The 1.6.0 image digest is
+`sha256:eb1b064284292c7b613850d7f034a67ae1bb2fd6e2369817903029474aedd1bd`.
+
+The release job is [`docker-release.yml`](../.github/workflows/docker-release.yml). It
+refuses a tag that is not on `main` and a tag whose name does not match `VERSION`.
+
+The GHCR package is private by default. Authenticate with a token that can read packages,
+then pull the release instead of building it:
+
+```bash
+echo "<your-github-token>" | docker login ghcr.io -u <your-github-user> --password-stdin
+export PAPYRUS_IMAGE=ghcr.io/graynb25/papyrus:1.6.0
+docker compose pull papyrus-web papyrus-worker
+docker compose up -d --no-build
+```
+
+Leave `PAPYRUS_IMAGE` unset to build from the checkout with
+`docker compose up -d --build`. Pin the exact version or digest when a restart must use the
+same image.
+
 ## Storage notes
 
 - Keep `PAPYRUS_DB_DIR` (SQLite) and `SUWAYOMI_DATA_DIR` (H2 database and extensions) on local disk, not on NFS or SMB. Both databases use file locking that breaks over network shares.

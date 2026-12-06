@@ -31,6 +31,8 @@ A Mihon import release: a `.tachibk` now brings the shelf, bookmarks, page posit
 
 **Papyrus can run as a Docker Compose stack for server installs.** The stack runs Papyrus with a queue worker and Suwayomi on a private network, with only the web container published, and supports a TLS reverse proxy through `TRUSTED_PROXIES`. The Windows installer remains the desktop path. `52b3a85`
 
+**A production container image is published for server installs.** `ghcr.io/graynb25/papyrus:1.6.0` is available for `linux/amd64`, with `1.6`, `1`, and `latest` aliases. The release job builds the image from the release tag and refuses a tag that is not on `main` or does not match `VERSION`. `671ae17`
+
 ### Changed
 
 **Security updates across the framework, HTTP stack, passkey library, and frontend tooling.** Laravel 13.44.1, Symfony 8.2, `web-auth/webauthn-lib` 5.3.17, `vite-plus` 1.5.1, and `ws` 8.23.1 close the advisories reported in late November. `af8ee29`, `d44a0e1`

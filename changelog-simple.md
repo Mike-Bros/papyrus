@@ -21,7 +21,9 @@ by name when the backup does not name their package.
 ### A server install path
 
 Papyrus can run as a Docker Compose stack with Suwayomi for a server install, behind a TLS
-reverse proxy. The Windows installer is still the desktop path.
+reverse proxy. The Windows installer is still the desktop path. A stable release also
+publishes a ready-built server image, so a server can pull the version instead of building it.
+The exact version tag stays put, and the image is `linux/amd64`.
 
 ### Safer pieces underneath
 

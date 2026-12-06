@@ -12,7 +12,8 @@ Updated 2026-12-06.
   documented `import:run` path because the UI file picker rejected synthetic input. It landed
   all three shelves (5 of 5 members) and filed the five series under missing sources because
   the four extensions were not installed. The session holds 238 frames at
-  `build/manual-sandbox-results/session-20261205-233309`. The installer is 258,370,295 bytes,
+  `build/manual-sandbox-results/session-20261205-233309`. The owner also confirmed the imported
+  library running on the homelab on 2026-12-06. The installer is 258,370,295 bytes,
   SHA-256 `d6c537e3d30a54561ef6dbc0839a71e8f923a2b7044ce0641ef27479e5f051f5`; the portable is
   300,346,519 bytes, SHA-256
   `c7b6ec90c7cfddd0395dc16e383b7cfcaed85280eb476c47d752fedb569c16d0`. Both are recorded in
@@ -20,7 +21,11 @@ Updated 2026-12-06.
   and published at https://github.com/graynb25/papyrus/releases/tag/v1.6.0. The uploaded
   setup, portable, and sidecar were downloaded again and their SHA-256 values match. Candidate
   CI run 47612190511 passed in 7m1s on `5121555`. Final docs CI run 47612977041 passed in
-  7m36s on `db8e016`.
+  7m36s on `db8e016`. The production image `ghcr.io/graynb25/papyrus:1.6.0` is published for
+  `linux/amd64` with digest
+  `sha256:eb1b064284292c7b613850d7f034a67ae1bb2fd6e2369817903029474aedd1bd`; `1.6`, `1`, and
+  `latest` point at it. Docker release run 47659327077 built it from the tag. The GHCR
+  package is private by default.
 - **1.5.9 is published.** It adds the immediate
   extension-update refresh and the `Update all` control on the Installed sources view. The
   full suite on the packaged PHP 8.5.12 passed 3,193 tests with 57,459 assertions, and the
