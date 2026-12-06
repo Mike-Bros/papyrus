@@ -8,6 +8,9 @@ use App\Import\ImportedBackup;
 use App\Import\ImportedChapter;
 use App\Import\ImportedSeries;
 use App\Import\ImportRefused;
+use App\Import\ReadingDay;
+use App\Support\Suwayomi\Timestamps;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -21,34 +24,43 @@ use Illuminate\Support\Collection;
  * value, and refuse rather than import something that looks wrong.
  *
  * The guessing is the interesting half, because this format invites it. Almost every field in
- * a `.tachibk` *could* be mapped onto something, and three of them are understood well enough
- * to be mapped wrongly. {@see TachibkSchema} records which those are and why each is left
- * alone. In short: the exporter's own timestamps are not the reader's dates, a positional
- * index is a sort order rather than a source order, and a second read shaped flag on exactly
- * the read chapters cannot be told apart from a bookmark without a file that separates them.
+ * a `.tachibk` *could* be mapped onto something, and several of them are understood well
+ * enough to be mapped wrongly. {@see TachibkSchema} records which those are and why each is
+ * left alone. In short: a positional index is a sort order rather than a source order, a
+ * second read shaped flag (`version`) is not a bookmark, and sync/fetch timestamps
+ * (`lastModifiedAt`, `dateFetch`) are not reader dates.
  *
- * ## What a `.tachibk` does not carry
+ * ## What a `.tachibk` carries and what it does not
  *
- * Categories, downloads, ratings, resume points and package names. Each of those is a thing
- * a reader has and expects to keep, and each is simply not in the file. The importer reports
- * what arrived rather than implying the rest came with it, so "4 series, 1,616 chapters read,
- * 0 categories" is the honest outcome for this format and not a failure.
+ * Categories, library/non-library state (`favorite`), read marks, bookmarks, last page read,
+ * added dates, resume pointers and reading durations all travel in a Mihon `.tachibk`.
+ * Downloads, ratings and extension package names do not: the importer reports what arrived
+ * rather than inventing package names or claiming downloads travelled.
  *
  * ## Why a hand written protobuf walk and not a dependency
  *
  * The wire format is four cases and {@see ProtoBuffer} is all of them. See that class for why
  * a runtime and a code generator are not worth it to read one file type.
  *
- * ## What has and has not been tested against
+ * ## What has been tested against
  *
- * This was written against a real Suwayomi written backup of four series, 2,911 chapters and
- * 1,616 read chapters, read byte by byte. The numbers in {@see TachibkSchema} are that file's
- * and not a published schema's. Mihon's own exporter declares the same field numbers for the
- * fields mapped here, so a Mihon backup should read correctly, but that has not been tested
- * against a file Mihon wrote and this reader does not claim it has.
+ * Initially written against a real Suwayomi written backup (four series, 2,911 chapters,
+ * 1,616 read) and then extended and verified against a real Mihon backup (543 series, 132
+ * on the shelf, 33,151 chapters, 6,947 history entries across four years). The numbers in
+ * {@see TachibkSchema} are measured from both files rather than taken on faith from a
+ * published schema.
  */
 final class TachibkReader implements BackupReader
 {
+    private const EARLIEST_PLAUSIBLE_YEAR = 2000;
+
+    private readonly Timestamps $timestamps;
+
+    public function __construct(?Timestamps $timestamps = null)
+    {
+        $this->timestamps = $timestamps ?? new Timestamps;
+    }
+
     /**
      * Two bytes, and then a walk.
      *
@@ -120,6 +132,9 @@ final class TachibkReader implements BackupReader
 
         $series = [];
         $names = [];
+        $brokenNames = [];
+        $categoryOrderToName = [];
+        $seriesCategoryOrders = [];
         $total = 0;
         $titled = false;
 
@@ -131,19 +146,39 @@ final class TachibkReader implements BackupReader
              * The stream is opened once, and the title check that makes a file this
              * format travels with the walk that builds the series.
              */
-            $wanted = [TachibkSchema::BACKUP_SERIES, TachibkSchema::BACKUP_SOURCE];
+            $wanted = [
+                TachibkSchema::BACKUP_SERIES,
+                TachibkSchema::BACKUP_CATEGORIES,
+                TachibkSchema::BACKUP_BROKEN_SOURCE,
+                TachibkSchema::BACKUP_SOURCE,
+            ];
 
             foreach ($stream->fields($wanted) as $number => [$wire, $value]) {
                 if ($wire !== ProtoBuffer::WIRE_BYTES || ! is_string($value)) {
                     continue;
                 }
 
-                if ($number === TachibkSchema::BACKUP_SOURCE) {
+                if ($number === TachibkSchema::BACKUP_SOURCE || $number === TachibkSchema::BACKUP_BROKEN_SOURCE) {
                     $id = ProtoBuffer::integer($value, 2);
                     $name = ProtoBuffer::text($value, 1);
 
                     if ($id !== null && $name !== null) {
-                        $names[$id] = $name;
+                        if ($number === TachibkSchema::BACKUP_SOURCE) {
+                            $names[$id] = $name;
+                        } else {
+                            $brokenNames[$id] = $name;
+                        }
+                    }
+
+                    continue;
+                }
+
+                if ($number === TachibkSchema::BACKUP_CATEGORIES) {
+                    $name = ProtoBuffer::text($value, TachibkSchema::CATEGORY_NAME);
+
+                    if ($name !== null) {
+                        $order = ProtoBuffer::integer($value, TachibkSchema::CATEGORY_ORDER) ?? 0;
+                        $categoryOrderToName[$order] = $name;
                     }
 
                     continue;
@@ -162,6 +197,18 @@ final class TachibkReader implements BackupReader
                     continue;
                 }
 
+                if (ProtoBuffer::integer($value, TachibkSchema::SERIES_FAVORITE) === 0) {
+                    continue;
+                }
+
+                $chapters = $this->chapters($value);
+                $history = $this->history($value, $chapters['by_url']);
+                $categoryOrders = ProtoBuffer::integers($value, TachibkSchema::SERIES_CATEGORY_ORDER);
+
+                if ($categoryOrders !== []) {
+                    $seriesCategoryOrders[$total] = $categoryOrders;
+                }
+
                 $series[] = new ImportedSeries(
                     /*
                      * There is no local series id in this format to borrow, so this is the position
@@ -171,9 +218,13 @@ final class TachibkReader implements BackupReader
                      */
                     backupId: $total,
                     sourceId: ProtoBuffer::integer($value, TachibkSchema::SERIES_SOURCE) ?? 0,
-                    url: $url ?? '',
+                    url: ImportedSeries::normaliseUrl($url ?? ''),
                     title: $title ?? '',
-                    chapters: $this->chapters($value),
+                    addedAt: $this->plausibleDate(ProtoBuffer::integer($value, TachibkSchema::SERIES_MILLIS)),
+                    lastReadAt: $history['last_read_at'],
+                    backupResumeChapterId: $history['resume_chapter_id'],
+                    chapters: $chapters['chapters'],
+                    readingDays: $history['reading_days'],
                 );
             }
         } catch (MalformedProto $e) {
@@ -207,36 +258,153 @@ final class TachibkReader implements BackupReader
              */
             schemaVersion: null,
             series: new Collection($series),
-            categories: new Collection,
+            categories: $this->categories($categoryOrderToName, $seriesCategoryOrders),
             totalInFile: $total,
-            sources: $this->sources($series, $names),
+            sources: $this->sources($series, $names + $brokenNames),
         );
     }
 
     /**
      * One series' chapters, carrying across only what can be paired and only what is known.
      *
-     * @return Collection<int, ImportedChapter>
+     * @return array{chapters: Collection<int, ImportedChapter>, by_url: array<string, int>}
      *
      * @throws MalformedProto
      */
-    private function chapters(string $series): Collection
+    private function chapters(string $series): array
     {
         $chapters = new Collection;
+        $byUrl = [];
         $position = 0;
 
         foreach (ProtoBuffer::messages($series, TachibkSchema::SERIES_CHAPTER) as $chapter) {
             $position++;
+
+            $chapterUrl = ProtoBuffer::text($chapter, TachibkSchema::CHAPTER_URL);
+
+            if ($chapterUrl !== null && ! isset($byUrl[$chapterUrl])) {
+                $byUrl[$chapterUrl] = $position;
+            }
 
             $chapters->push(new ImportedChapter(
                 backupId: $position,
                 number: $this->number($chapter),
                 name: ProtoBuffer::text($chapter, TachibkSchema::CHAPTER_NAME),
                 isRead: ProtoBuffer::flag($chapter, TachibkSchema::CHAPTER_READ),
+                isBookmarked: ProtoBuffer::flag($chapter, TachibkSchema::CHAPTER_BOOKMARK),
+                lastPageRead: max(0, ProtoBuffer::integer($chapter, TachibkSchema::CHAPTER_LAST_PAGE_READ) ?? 0),
             ));
         }
 
-        return $chapters;
+        return ['chapters' => $chapters, 'by_url' => $byUrl];
+    }
+
+    /**
+     * @param  array<string, int>  $chapterIdsByUrl
+     * @return array{last_read_at: ?CarbonImmutable, resume_chapter_id: ?int, reading_days: Collection<int, ReadingDay>}
+     *
+     * @throws MalformedProto
+     */
+    private function history(string $series, array $chapterIdsByUrl): array
+    {
+        $lastReadAt = null;
+        $resumeChapterId = null;
+        /** @var array<string, int> $msByDay */
+        $msByDay = [];
+
+        foreach (ProtoBuffer::messages($series, TachibkSchema::SERIES_HISTORY) as $entry) {
+            $date = $this->plausibleDate(ProtoBuffer::integer($entry, TachibkSchema::HISTORY_AT));
+
+            if ($date === null) {
+                continue;
+            }
+
+            if ($lastReadAt === null || $date->greaterThan($lastReadAt)) {
+                $lastReadAt = $date;
+                $url = ProtoBuffer::text($entry, TachibkSchema::HISTORY_URL);
+                $resumeChapterId = $url !== null ? ($chapterIdsByUrl[$url] ?? null) : null;
+            }
+
+            $durationMs = ProtoBuffer::integer($entry, TachibkSchema::HISTORY_READ_DURATION) ?? 0;
+
+            if ($durationMs > 0) {
+                $dayKey = $date->toDateString();
+                $msByDay[$dayKey] = ($msByDay[$dayKey] ?? 0) + $durationMs;
+            }
+        }
+
+        ksort($msByDay);
+
+        $readingDays = new Collection;
+
+        foreach ($msByDay as $dayKey => $totalMs) {
+            $seconds = (int) round($totalMs / 1000);
+
+            if ($seconds <= 0) {
+                continue;
+            }
+
+            $day = CarbonImmutable::createFromFormat('!Y-m-d', $dayKey, 'UTC');
+
+            if ($day !== null) {
+                $readingDays->push(new ReadingDay($day, $seconds));
+            }
+        }
+
+        return [
+            'last_read_at' => $lastReadAt,
+            'resume_chapter_id' => $resumeChapterId,
+            'reading_days' => $readingDays,
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $orderToName
+     * @param  array<int, list<int>>  $seriesCategoryOrders
+     * @return Collection<string, Collection<int, int>>
+     */
+    private function categories(array $orderToName, array $seriesCategoryOrders): Collection
+    {
+        if ($orderToName === []) {
+            return new Collection;
+        }
+
+        /** @var array<string, list<int>> $shelfMembers */
+        $shelfMembers = [];
+
+        foreach ($orderToName as $name) {
+            $shelfMembers[$name] ??= [];
+        }
+
+        foreach ($seriesCategoryOrders as $backupId => $orders) {
+            foreach (array_unique($orders) as $order) {
+                $name = $orderToName[$order] ?? null;
+
+                if ($name !== null && ! in_array($backupId, $shelfMembers[$name], true)) {
+                    $shelfMembers[$name][] = $backupId;
+                }
+            }
+        }
+
+        return (new Collection($shelfMembers))->map(
+            /** @param list<int> $members */
+            fn (array $members): Collection => new Collection($members),
+        );
+    }
+
+    private function plausibleDate(?int $value): ?CarbonImmutable
+    {
+        if ($value === null || $value <= 0) {
+            return null;
+        }
+
+        $date = $this->timestamps->fromEpochAuto($value);
+
+        if ($date === null || $date->year < self::EARLIEST_PLAUSIBLE_YEAR) {
+            return null;
+        }
+
+        return $date;
     }
 
     /**

@@ -72,6 +72,13 @@ class ExtensionInstallerTest extends TestCase
      */
     private array $unplaceable = [];
 
+    /**
+     * Named catalogue entries returned for `query ExtensionNames`, keyed by lower-cased name.
+     *
+     * @var array<string, list<array{pkgName: string, name: string, lang: string, versionName?: string}>>
+     */
+    private array $namedCatalogue = [];
+
     /** Make the catalogue query fail the way an unreachable server does. */
     private bool $catalogueFails = false;
 
@@ -100,6 +107,7 @@ class ExtensionInstallerTest extends TestCase
         $this->sent = [];
         $this->refuses = [];
         $this->unplaceable = [];
+        $this->namedCatalogue = [];
         $this->catalogueFails = false;
     }
 
@@ -166,6 +174,31 @@ class ExtensionInstallerTest extends TestCase
                     ],
                     $names,
                 )]]]);
+            }
+
+            if (str_contains($document, 'query ExtensionNames')) {
+                if ($this->catalogueFails) {
+                    return Http::response(['errors' => [['message' => 'catalogue unavailable']]]);
+                }
+
+                $names = (array) ($body['variables']['filter']['and'][0]['name']['inInsensitive'] ?? []);
+                $nodes = [];
+
+                foreach ($names as $name) {
+                    foreach ($this->namedCatalogue[strtolower((string) $name)] ?? [] as $entry) {
+                        $nodes[] = [
+                            'pkgName' => $entry['pkgName'],
+                            'name' => $entry['name'],
+                            'lang' => $entry['lang'],
+                            'versionName' => $entry['versionName'] ?? '1.0',
+                            'storeIndexUrl' => in_array($entry['pkgName'], $this->unplaceable, true)
+                                ? 'https://example.test/unknown/index.pb'
+                                : 'https://example.test/index.pb',
+                        ];
+                    }
+                }
+
+                return Http::response(['data' => ['extensions' => ['nodes' => $nodes]]]);
             }
 
             // The install, one package per mutation.
@@ -593,5 +626,89 @@ class ExtensionInstallerTest extends TestCase
 
         $this->assertStringContainsString('5 packages could not be installed', $many);
         $this->assertStringContainsString('and 2 more', $many, 'a long list is summarised, not dumped');
+    }
+
+    public function test_survey_checks_installed_source_ids_when_package_is_null(): void
+    {
+        $installedPackage = 'eu.kanade.tachiyomi.extension.en.mangadex';
+        $this->installed = [$installedPackage => true];
+
+        $installedSource = new BackupSource(
+            sourceId: crc32($installedPackage),
+            package: null,
+            seriesCount: 3,
+            name: 'MangaDex',
+        );
+        $missingSource = new BackupSource(
+            sourceId: 9,
+            package: null,
+            seriesCount: 2,
+            name: 'MangaSee',
+        );
+
+        $surveyed = $this->installer()->survey(new Collection([$installedSource, $missingSource]));
+
+        $this->assertTrue(
+            $surveyed[0]->isInstalled,
+            'a tachibk source without a package name should be marked installed when its sourceId is installed',
+        );
+        $this->assertFalse(
+            $surveyed[1]->isInstalled,
+            'a tachibk source whose sourceId is not installed should stay marked missing',
+        );
+    }
+
+    public function test_review_and_install_resolve_tachibk_sources_by_exact_catalogue_name(): void
+    {
+        $this->namedCatalogue = [
+            'mangadex' => [
+                ['pkgName' => 'eu.kanade.tachiyomi.extension.all.mangadex', 'name' => 'MangaDex', 'lang' => 'all'],
+            ],
+            'asura scans' => [
+                ['pkgName' => 'eu.kanade.tachiyomi.extension.en.asurascans', 'name' => 'Asura Scans', 'lang' => 'en'],
+                ['pkgName' => 'eu.kanade.tachiyomi.extension.tr.asurascans', 'name' => 'Asura Scans', 'lang' => 'tr'],
+            ],
+            'ambiguous' => [
+                ['pkgName' => 'eu.kanade.tachiyomi.extension.en.ambiguous1', 'name' => 'Ambiguous', 'lang' => 'en'],
+                ['pkgName' => 'eu.kanade.tachiyomi.extension.en.ambiguous2', 'name' => 'Ambiguous', 'lang' => 'en'],
+            ],
+        ];
+
+        $sources = new Collection([
+            new BackupSource(sourceId: 2499283573021220255, package: null, seriesCount: 2, name: 'MangaDex'),
+            new BackupSource(sourceId: 6247824327199706550, package: null, seriesCount: 3, name: 'Asura Scans'),
+            new BackupSource(sourceId: 9, package: null, seriesCount: 1, name: 'MangaSee'),
+            new BackupSource(sourceId: 42, package: null, seriesCount: 1, name: 'Ambiguous'),
+            new BackupSource(sourceId: 99, package: null, seriesCount: 1, name: null),
+        ]);
+
+        $review = $this->installer()->review($sources);
+
+        $this->assertSame(2, $review['wanted'], 'MangaDex and Asura Scans should resolve unambiguously to packages');
+        $this->assertCount(1, $review['stores'], 'both resolved packages should appear under the configured store');
+        $this->assertSame(
+            ['eu.kanade.tachiyomi.extension.all.mangadex', 'eu.kanade.tachiyomi.extension.en.asurascans'],
+            array_column($review['stores'][0]['packages'], 'pkg_name'),
+        );
+
+        $unresolvedNames = array_column($review['unresolved'], 'name');
+        $this->assertSame(
+            ['MangaSee', 'Ambiguous', 'Unknown source'],
+            $unresolvedNames,
+            'missing, ambiguous, and unnamed tachibk sources should be listed as unresolved rather than guessed',
+        );
+
+        $result = $this->installer()->install($sources, $this->trustedStoreIds);
+
+        $this->assertSame(2, $result['attempted'], 'only the two unambiguously resolved packages should be attempted');
+        $this->assertSame(2, $result['installed'], 'both resolved tachibk packages should install cleanly');
+        $this->assertTrue(
+            $this->installed['eu.kanade.tachiyomi.extension.all.mangadex'] ?? false,
+            'MangaDex package should be installed on the server',
+        );
+        $this->assertTrue(
+            $this->installed['eu.kanade.tachiyomi.extension.en.asurascans'] ?? false,
+            'Asura Scans (en) package should be installed on the server',
+        );
     }
 }

@@ -9,7 +9,10 @@ use App\Import\ExtensionInstaller;
 use App\Import\ImportRefused;
 use App\Import\SeriesResolver;
 use App\Import\SeriesWriter;
+use App\Import\Tachibk\ProtoBuffer;
 use App\Import\Tachibk\TachibkReader;
+use App\Import\Tachibk\TachibkSchema;
+use App\Import\Tachibk\TachibkStream;
 use App\Import\Tachimanga\TachimangaReader;
 use App\Models\ChapterState;
 use App\Models\ImportedReadingDay;
@@ -1153,5 +1156,279 @@ class BackupImporterTest extends TestCase
         $progress = array_values(array_filter($this->lines, fn (string $l): bool => str_contains($l, 'series,')));
         $this->assertNotEmpty($progress);
         $this->assertStringContainsString('2 of 2 series', (string) end($progress));
+    }
+
+    public function test_it_imports_the_clean_mihon_fixture_with_categories_and_installed_source_survey(): void
+    {
+        $this->installed = [
+            '2499283573021220255' => 'eu.kanade.tachiyomi.extension.en.mangadex',
+            '6247824327199706550' => 'eu.kanade.tachiyomi.extension.en.asurascans',
+            '2131019126180322627' => 'eu.kanade.tachiyomi.extension.en.weebcentral',
+            '4024736764982024684' => 'eu.kanade.tachiyomi.extension.en.kagane',
+        ];
+
+        $catalogue = [
+            '/manga/ec514ef4-fb77-43b9-b9b4-528229de1308' => 5001,
+            '/series/the-greatest-estate-developer' => 5002,
+            '/series/infinite-mage' => 5003,
+            '/series/01J76XYBPS8A4M6QYZEXNN4KVR/Kumo-Desu-Ga-Nani-Ka' => 5004,
+            '/019c80b6-8735-7e4c-b070-93d7eced0b73' => 5005,
+        ];
+
+        $readers = [$this->app->make(TachimangaReader::class), $this->app->make(TachibkReader::class)];
+        $result = $this->importer($catalogue, $readers)->import(
+            $this->user,
+            base_path('tests/Fixtures/mihon-clean.tachibk'),
+        );
+
+        $this->assertSame(4, $result->alreadyInstalled, 'all four installed Mihon sources should be recognised by sourceId');
+        $this->assertSame(0, $result->stillMissing, 'no source should be reported missing when all four are installed');
+
+        $run = ImportRun::sole();
+        $this->assertSame('tachibk', $run->format);
+        $this->assertSame(7, $run->series_in_file, 'totalInFile includes the two non-library browse-history entries');
+        $this->assertSame(5, $run->library_series, 'only the five library series should be imported');
+        $this->assertSame(3, $run->categories_in_file, 'all three Mihon categories should be recorded');
+        $this->assertSame(5, $run->category_members_placed, 'all five library series should land on their shelves');
+        $this->assertSame(0, $run->category_members_skipped, 'no category member should be skipped');
+
+        $shelfNames = DB::table('categories')
+            ->where('user_id', $this->user->id)
+            ->pluck('name')
+            ->sort()
+            ->values()
+            ->all();
+        $this->assertSame(['Finished', 'Manga', 'Manwa'], $shelfNames, 'all three Mihon shelves should be created');
+
+        $this->assertGreaterThan(
+            0,
+            DB::table('imported_reading_days')->where('user_id', $this->user->id)->count(),
+            'Mihon history durations should land in imported_reading_days',
+        );
+    }
+
+    public function test_it_imports_the_dirty_mihon_fixture_filing_missing_sources_and_preserving_categories(): void
+    {
+        $this->installed = [];
+
+        $readers = [$this->app->make(TachimangaReader::class), $this->app->make(TachibkReader::class)];
+        $result = $this->importer([], $readers)->import(
+            $this->user,
+            base_path('tests/Fixtures/mihon-dirty.tachibk'),
+        );
+
+        $this->assertSame(0, $result->alreadyInstalled, 'no dirty source is installed on this server');
+        $this->assertSame(4, $result->stillMissing, 'all four missing/broken sources should be counted as missing');
+
+        $run = ImportRun::sole();
+        $this->assertSame(7, $run->series_in_file);
+        $this->assertSame(5, $run->library_series);
+        $this->assertSame(5, $run->series_on_missing_sources, 'all five library series sit on missing sources');
+        $this->assertSame(2, $run->categories_in_file, 'both shelves should still be imported');
+        $this->assertSame(5, $run->category_members_placed, 'missing-source series should still be filed onto their shelves');
+
+        $this->assertSame(
+            5,
+            Ledger::forUser($this->user)->where('state', Ledger::MISSING_SOURCE)->count(),
+            'all five missing-source series should be filed locally under missing_source rather than lost',
+        );
+    }
+
+    public function test_fuzzed_mihon_backup_with_many_disconnected_extensions_preserves_reading_progress(): void
+    {
+        $activeSourceCount = 2;
+        $activeSeriesCount = 4;
+        $disconnectedSourceCount = 12;
+        $disconnectedSeriesCount = 20;
+        $nonLibraryNoiseCount = 10;
+
+        $encodeVarint = static function (int $v): string {
+            $out = '';
+            do {
+                $b = $v & 0x7F;
+                $v >>= 7;
+                if ($v !== 0) {
+                    $b |= 0x80;
+                }
+                $out .= chr($b);
+            } while ($v !== 0);
+
+            return $out;
+        };
+        $vField = static fn (int $f, int $v): string => $encodeVarint(($f << 3) | ProtoBuffer::WIRE_VARINT).$encodeVarint($v);
+        $bField = static fn (int $f, string $v): string => $encodeVarint(($f << 3) | ProtoBuffer::WIRE_BYTES).$encodeVarint(strlen($v)).$v;
+        $f32Field = static fn (int $f, float $v): string => $encodeVarint(($f << 3) | ProtoBuffer::WIRE_FIXED32).pack('g', $v);
+
+        $activeSourceIds = [2_499_283_573_021_220_255, 6_247_824_327_199_706_550];
+        $this->installed = [
+            (string) $activeSourceIds[0] => 'eu.kanade.tachiyomi.extension.all.mangadex',
+            (string) $activeSourceIds[1] => 'eu.kanade.tachiyomi.extension.en.asurascans',
+        ];
+
+        $categories = [
+            0 => 'Reading',
+            1 => 'Completed',
+            2 => 'On Hold',
+            3 => 'Archive',
+        ];
+
+        $payload = '';
+        $catalogue = [];
+        $baseEpochMs = 1_718_409_600_000;
+        $dayMs = 86_400_000;
+        $expectedReadingSecondsPerActive = 180 + 240;
+
+        for ($i = 0; $i < $activeSeriesCount; $i++) {
+            $sourceId = $activeSourceIds[$i % $activeSourceCount];
+            $mangaId = 7000 + $i;
+            $canonicalUrl = "/series/active-{$i}";
+            $rawUrl = $i % 2 === 0 ? "series/active-{$i}/" : "/series/active-{$i}#top";
+            $catalogue[$canonicalUrl] = $mangaId;
+
+            $ch1 = $bField(TachibkSchema::CHAPTER_URL, "{$canonicalUrl}/ch-1")
+                .$bField(TachibkSchema::CHAPTER_NAME, 'Chapter 1')
+                .$f32Field(TachibkSchema::CHAPTER_NUMBER, 1.0)
+                .$vField(TachibkSchema::CHAPTER_READ, 1)
+                .$vField(TachibkSchema::CHAPTER_BOOKMARK, 1)
+                .$vField(TachibkSchema::CHAPTER_LAST_PAGE_READ, 14);
+
+            $ch2 = $bField(TachibkSchema::CHAPTER_URL, "{$canonicalUrl}/ch-2")
+                .$bField(TachibkSchema::CHAPTER_NAME, 'Chapter 2')
+                .$f32Field(TachibkSchema::CHAPTER_NUMBER, 2.0);
+
+            $h1 = $bField(TachibkSchema::HISTORY_URL, "{$canonicalUrl}/ch-1")
+                .$vField(TachibkSchema::HISTORY_AT, $baseEpochMs)
+                .$vField(TachibkSchema::HISTORY_READ_DURATION, 180_000);
+            $h2 = $bField(TachibkSchema::HISTORY_URL, "{$canonicalUrl}/ch-1")
+                .$vField(TachibkSchema::HISTORY_AT, $baseEpochMs + $dayMs)
+                .$vField(TachibkSchema::HISTORY_READ_DURATION, 240_000);
+
+            $series = $vField(TachibkSchema::SERIES_SOURCE, $sourceId)
+                .$bField(TachibkSchema::SERIES_URL, $rawUrl)
+                .$bField(TachibkSchema::SERIES_TITLE, "Active Series {$i}")
+                .$vField(TachibkSchema::SERIES_MILLIS, $baseEpochMs - $dayMs)
+                .$vField(TachibkSchema::SERIES_CATEGORY_ORDER, $i % count($categories))
+                .$bField(TachibkSchema::SERIES_CHAPTER, $ch1)
+                .$bField(TachibkSchema::SERIES_CHAPTER, $ch2)
+                .$bField(TachibkSchema::SERIES_HISTORY, $h1)
+                .$bField(TachibkSchema::SERIES_HISTORY, $h2);
+
+            $payload .= $bField(TachibkSchema::BACKUP_SERIES, $series);
+        }
+
+        $disconnectedSourceIds = [];
+        for ($s = 0; $s < $disconnectedSourceCount; $s++) {
+            $disconnectedSourceIds[] = 9_000_000_000_000_000_000 + $s;
+        }
+
+        for ($i = 0; $i < $disconnectedSeriesCount; $i++) {
+            $sourceId = $disconnectedSourceIds[$i % $disconnectedSourceCount];
+            $rawUrl = match ($i % 4) {
+                0 => "/dead-{$i}/",
+                1 => "/dead-{$i}#frag",
+                2 => "/dead-{$i}?ref=old",
+                default => "dead-{$i}",
+            };
+
+            $series = $vField(TachibkSchema::SERIES_SOURCE, $sourceId)
+                .$bField(TachibkSchema::SERIES_URL, $rawUrl)
+                .$bField(TachibkSchema::SERIES_TITLE, "Disconnected Series {$i}")
+                .$vField(TachibkSchema::SERIES_MILLIS, $baseEpochMs)
+                .$vField(TachibkSchema::SERIES_CATEGORY_ORDER, $i % count($categories));
+
+            $payload .= $bField(TachibkSchema::BACKUP_SERIES, $series);
+        }
+
+        for ($i = 0; $i < $nonLibraryNoiseCount; $i++) {
+            $sourceId = $i % 2 === 0
+                ? $activeSourceIds[0]
+                : $disconnectedSourceIds[$i % $disconnectedSourceCount];
+
+            $series = $vField(TachibkSchema::SERIES_SOURCE, $sourceId)
+                .$bField(TachibkSchema::SERIES_URL, "/noise-{$i}")
+                .$bField(TachibkSchema::SERIES_TITLE, "Browse Noise {$i}")
+                .$vField(TachibkSchema::SERIES_FAVORITE, 0)
+                .$vField(TachibkSchema::SERIES_CATEGORY_ORDER, 0);
+
+            $payload .= $bField(TachibkSchema::BACKUP_SERIES, $series);
+        }
+
+        foreach ($categories as $order => $name) {
+            $cat = $bField(TachibkSchema::CATEGORY_NAME, $name);
+            if ($order !== 0) {
+                $cat .= $vField(TachibkSchema::CATEGORY_ORDER, $order);
+            }
+            $payload .= $bField(TachibkSchema::BACKUP_CATEGORIES, $cat);
+        }
+
+        foreach ($activeSourceIds as $idx => $id) {
+            $payload .= $bField(TachibkSchema::BACKUP_SOURCE, $bField(1, "Active Source {$idx}").$vField(2, $id));
+        }
+        foreach ($disconnectedSourceIds as $idx => $id) {
+            if ($idx < 6) {
+                $payload .= $bField(TachibkSchema::BACKUP_SOURCE, $bField(1, "Dead Source {$idx}").$vField(2, $id));
+            } elseif ($idx < 9) {
+                $payload .= $bField(TachibkSchema::BACKUP_BROKEN_SOURCE, $bField(1, "Broken Source {$idx}").$vField(2, $id));
+            }
+        }
+
+        $this->built = (string) $this->temporaryFile('papyrus-mihon-fuzz-');
+        TachibkStream::write($this->built, $payload);
+
+        $readers = [$this->app->make(TachimangaReader::class), $this->app->make(TachibkReader::class)];
+        $result = $this->importer($catalogue, $readers)->import($this->user, $this->built);
+
+        $this->assertSame($activeSourceCount, $result->alreadyInstalled, 'active Mihon sources should survey as installed');
+        $this->assertSame($disconnectedSourceCount, $result->stillMissing, 'all disconnected upstream sources should be counted as missing');
+
+        $run = ImportRun::sole();
+        $expectedLibrary = $activeSeriesCount + $disconnectedSeriesCount;
+        $this->assertSame($expectedLibrary + $nonLibraryNoiseCount, $run->series_in_file, 'totalInFile must include non-library noise');
+        $this->assertSame($expectedLibrary, $run->library_series, 'favorite=0 browse noise must be excluded from the shelf');
+        $this->assertSame($disconnectedSeriesCount, $run->series_on_missing_sources, 'every disconnected series should be counted under missing_source');
+        $this->assertSame(count($categories), $run->categories_in_file);
+        $this->assertSame($expectedLibrary, $run->category_members_placed, 'every library series (active and disconnected) should land on its shelf');
+        $this->assertSame(0, $run->category_members_skipped);
+
+        for ($i = 0; $i < $activeSeriesCount; $i++) {
+            $mangaId = 7000 + $i;
+            $expectedCh1Id = $mangaId * 100 + 1;
+            $expectedCh2Id = $mangaId * 100 + 2;
+
+            $ch1Row = DB::table('chapter_states')
+                ->where('user_id', $this->user->id)
+                ->where('suwayomi_manga_id', $mangaId)
+                ->where('suwayomi_chapter_id', $expectedCh1Id)
+                ->first();
+            $this->assertNotNull($ch1Row, "Active Series {$i} chapter 1 state should be written");
+            $this->assertSame(1, (int) $ch1Row->is_read, "Active Series {$i} chapter 1 should be marked read");
+            $this->assertSame(1, (int) $ch1Row->is_bookmarked, "Active Series {$i} chapter 1 should be bookmarked");
+
+            $ch2Row = DB::table('chapter_states')
+                ->where('user_id', $this->user->id)
+                ->where('suwayomi_manga_id', $mangaId)
+                ->where('suwayomi_chapter_id', $expectedCh2Id)
+                ->first();
+            $this->assertNull($ch2Row, "Active Series {$i} unread chapter 2 must not be marked read");
+
+            $state = DB::table('series_states')
+                ->where('user_id', $this->user->id)
+                ->where('suwayomi_manga_id', $mangaId)
+                ->first();
+            $this->assertNotNull($state, "Active Series {$i} should be in the library");
+            $this->assertSame($expectedCh1Id, (int) $state->last_read_chapter_id, "Active Series {$i} resume pointer should land on chapter 1");
+
+            $totalSeconds = (int) DB::table('imported_reading_days')
+                ->where('user_id', $this->user->id)
+                ->where('suwayomi_manga_id', $mangaId)
+                ->sum('seconds');
+            $this->assertSame($expectedReadingSecondsPerActive, $totalSeconds, "Active Series {$i} multi-day reading duration should land accurately");
+        }
+
+        $this->assertSame(
+            $disconnectedSeriesCount,
+            Ledger::forUser($this->user)->where('state', Ledger::MISSING_SOURCE)->count(),
+            'all disconnected series should be filed locally under missing_source',
+        );
     }
 }

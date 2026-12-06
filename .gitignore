@@ -190,6 +190,7 @@ build/dev-scheduler.log.err
 # .aib is Aidoku, .pas4 is Paperback, .backup is Mangayomi.
 *.tmb
 *.tachibk
+!tests/Fixtures/*.tachibk
 *.proto.gz
 *.aib
 *.pas4
