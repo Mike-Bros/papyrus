@@ -10,7 +10,9 @@ DATA_DIR="$(mktemp -d)"
 
 cleanup() {
     docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
-    rm -rf "$DATA_DIR"
+    # The container writes bind-mounted files as root on Linux, so the runner
+    # cannot delete them. Cleanup is best effort; the job VM is ephemeral.
+    rm -rf "$DATA_DIR" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
