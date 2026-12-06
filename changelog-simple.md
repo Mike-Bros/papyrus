@@ -9,7 +9,7 @@ No commit hashes, no file names, no jargon.
 
 ---
 
-## Not yet released
+## Version 1.7.0, 6 December 2026
 
 ### Install Papyrus like an app
 

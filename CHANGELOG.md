@@ -21,7 +21,7 @@ checkable: each carries the commit that made the change.
 
 ---
 
-## Unreleased
+## 1.7.0 - 2026-12-06
 
 An installable web app release.
 
