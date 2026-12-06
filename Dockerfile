@@ -57,7 +57,8 @@ COPY --from=vendor /app/vendor ./vendor
 COPY --from=assets /app/public/build ./public/build
 COPY . .
 
-RUN rm -rf /app/bootstrap/cache/*.php \
+RUN mkdir -p /app/storage/framework/cache /app/storage/framework/sessions /app/storage/framework/views /app/storage/logs /app/bootstrap/cache \
+    && rm -rf /app/bootstrap/cache/*.php \
     && php artisan package:discover --ansi
 
 EXPOSE 8000
