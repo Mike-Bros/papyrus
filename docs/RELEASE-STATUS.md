@@ -2,12 +2,21 @@
 
 Updated 2026-12-05.
 
-- **1.6.0 is in preparation.** It adds Mihon `.tachibk` import parity (shelves, bookmarks,
-  last page read, reading days, resume pointers, and extension matching), the Docker Compose
-  server deployment, and the late-November security updates. The release is built from the
-  version bump commit; the artifact hashes, packaged suite, sandbox gate, live import walk, and
-  manual installer tour are recorded here once they are measured. 1.5.9 remains the published
-  release until then.
+- **1.6.0 is built and verified, publication pending.** It adds Mihon `.tachibk` import
+  parity (shelves, bookmarks, last page read, reading days, resume pointers, and extension
+  matching), the Docker Compose server deployment, and the late-November security updates. The
+  full suite passed 3,234 tests with 57,654 assertions in the checkout and again on the packaged
+  PHP 8.5.12 runtime; the six gates and both lock audits passed. The automated Windows Sandbox
+  gate passed every check on the 1.6.0 install. The real setup was run on a clean guest and the
+  installed app launched and registered; the clean Mihon fixture was processed through the
+  documented `import:run` path because the UI file picker rejected synthetic input. It landed
+  all three shelves (5 of 5 members) and filed the five series under missing sources because
+  the four extensions were not installed. The session holds 238 frames at
+  `build/manual-sandbox-results/session-20261205-233309`. The installer is 258,370,295 bytes,
+  SHA-256 `d6c537e3d30a54561ef6dbc0839a71e8f923a2b7044ce0641ef27479e5f051f5`; the portable is
+  300,346,519 bytes, SHA-256
+  `c7b6ec90c7cfddd0395dc16e383b7cfcaed85280eb476c47d752fedb569c16d0`. Both are recorded in
+  [`releases/1.6.0.json`](../releases/1.6.0.json). The tag and publication follow the CI run.
 - **1.5.9 is published.** It adds the immediate
   extension-update refresh and the `Update all` control on the Installed sources view. The
   full suite on the packaged PHP 8.5.12 passed 3,193 tests with 57,459 assertions, and the
