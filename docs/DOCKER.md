@@ -62,6 +62,13 @@ Leave `PAPYRUS_IMAGE` unset to build from the checkout with
 `docker compose up -d --build`. Pin the exact version or digest when a restart must use the
 same image.
 
+## Install as an app
+
+When the stack is behind HTTPS, Chrome, Edge and Android can install Papyrus as a progressive
+web app, and iPhone and iPad can add it to the Home Screen. The installed app needs the server
+and caches only public shell assets and an offline page, never the library. See
+[PWA.md](PWA.md) for the browser steps and the cache boundary.
+
 ## Storage notes
 
 - Keep `PAPYRUS_DB_DIR` (SQLite) and `SUWAYOMI_DATA_DIR` (H2 database and extensions) on local disk, not on NFS or SMB. Both databases use file locking that breaks over network shares.

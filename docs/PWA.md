@@ -1,0 +1,103 @@
+# Installing Papyrus as an app
+
+Papyrus is a server-backed web app. A browser can install it as a progressive web app (PWA), so
+it opens in its own window with its own icon instead of a browser tab. The app and its data
+still come from the server; installing it does not copy the library onto the device.
+
+## What works
+
+- Chrome and Edge on desktop offer **Install** in the address bar when the app is served over
+  HTTPS or from `localhost`.
+- Android Chrome offers **Install app** or **Add to Home screen**.
+- iPhone and iPad use **Share**, then **Add to Home Screen**. Safari does not fire the install
+  prompt event, so Settings > About shows that instruction instead of a button.
+- Firefox on desktop has no native install command. Papyrus still works in a normal tab.
+- Settings > About has an **Install Papyrus** row. It shows the install button when the browser
+  offers one, the iOS instruction on iPhone and iPad, and the browser's own command otherwise.
+
+The installed app keeps the same account and library. On iOS it has separate website storage
+from Safari, so the reader signs in once in the installed app.
+
+## The secure context rule
+
+Service workers run only in a secure context. That means HTTPS, or `http://localhost` and
+`http://127.0.0.1`. The packaged Windows install binds `localhost`, so it qualifies. A Docker or
+other server install needs its TLS reverse proxy before the PWA can register.
+
+A plain HTTP server on a LAN address still works as a website, but it is not installable and the
+offline page cannot be registered.
+
+## What is cached, and what is not
+
+The service worker caches:
+
+- the public icons, the manifest and `offline.html`;
+- hashed build assets under `/build/` on demand;
+- nothing else.
+
+It deliberately does **not** cache:
+
+- the login page, the library, search, series or reader pages;
+- Livewire requests or responses;
+- covers or Suwayomi page images;
+- downloads;
+- any authenticated HTML.
+
+A library page in Cache Storage would outlive the session that was allowed to see it. It would
+also sit in a browser profile shared by every reader on that device. The worker keeps only
+public shell assets, so signing out and signing in as another reader cannot expose the first
+reader's library from a cache.
+
+The app still needs the server for the library, search and reader. When the server cannot be
+reached, a navigation shows a branded offline page that says so. Chapters already downloaded by
+the server are still on the server; they are not copied into the browser cache.
+
+This is an installable app with an honest offline fallback, not an offline library. A true
+offline library would need an explicit download cache, storage limits and a privacy model, and
+it would duplicate the server's existing download feature.
+
+## Updating the app
+
+The worker's cache name includes the Papyrus version and build commit. A new release fetches the
+new worker, installs the new public assets, deletes the previous `papyrus-shell-` caches and
+takes control. A reader who has a page open can reload it to pick up the new assets.
+
+To remove the installed app, use the browser's app menu and choose **Uninstall**, or open
+DevTools > Application > Service Workers, unregister the worker, and clear site data. Removing
+the installed app does not delete the server's library.
+
+## Files
+
+- `app/Http/Controllers/PwaController.php` serves the manifest and the worker.
+- `resources/js/pwa.js` registers the worker and drives the About install row.
+- `resources/views/pwa/service-worker.blade.php` is the worker, with the cache name tied to the
+  build.
+- `public/offline.html` is the self-contained fallback page.
+- `resources/views/partials/head.blade.php` adds the manifest, theme colour, Apple metadata and
+  version tags.
+- `packaging/make-icon.php` writes the 192, 256, 512 and maskable 512 icons.
+
+The manifest and worker routes are public because the browser fetches them before sign-in. The
+worker response is `no-cache`; a reverse proxy or CDN must not cache `/sw.js` more aggressively
+than that. The manifest may be cached for a short time.
+
+The current Content Security Policy only sets `frame-ancestors`, so it does not block the
+same-origin worker. If a fuller policy is added later, it needs `worker-src 'self'` and the
+manifest and offline paths in the relevant directives.
+
+## Verification
+
+On 2026-12-06 a Chromium run through Playwright against a scratch checkout verified:
+
+- the service worker registered and became active;
+- Chrome reported no installability errors;
+- the manifest, 512 icon and maskable icon were present;
+- the About install row showed the browser fallback, then showed the button when a
+  `beforeinstallprompt` event was supplied, and hid it after the prompt was answered;
+- Cache Storage held only the public shell assets, with no login, library, settings, Suwayomi,
+  cover or reader URLs;
+- offline navigation to `/library` showed the Papyrus offline page and its retry link.
+
+The screenshots and the run output are under `build/pwa-results/`. This is browser acceptance
+evidence, not a PHP test. The PHP suite covers the manifest fields, worker headers and content,
+head metadata, icon sizes and the offline page's self-containment.

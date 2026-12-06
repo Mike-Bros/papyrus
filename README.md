@@ -245,7 +245,7 @@ press again.
 
 ## Installing it
 
-There are two ways, and they are the same application.
+There are two Windows download shapes, and a server install can also be installed as a web app.
 
 **The installer.** Run the `.exe`, and it puts Papyrus in your user profile with a launcher on your
 desktop. It is the ordinary route and it is the one most people want.
@@ -253,6 +253,12 @@ desktop. It is the ordinary route and it is the one most people want.
 **The portable zip.** Unpack it anywhere and run `Papyrus.cmd`. No installer, no registry, no admin
 rights, no uninstaller. It is for trying Papyrus without committing to it, or running it from a USB
 stick. Your library lives in a `papyrus-data` folder *beside* wherever you unpack it, not inside it.
+
+**The server install as an app.** A Docker or other server install served over HTTPS can be
+installed as a progressive web app. Chrome, Edge and Android offer an install command, and iPhone
+and iPad use Share > Add to Home Screen. Settings > About has an Install Papyrus row when the
+browser offers the prompt. The installed app still needs the server and caches only public shell
+assets and an offline page, never the library. See [docs/PWA.md](docs/PWA.md).
 
 Uninstalling the installer deliberately leaves your library alone, because deleting somebody's library
 by accident is not a recoverable mistake. Removing the portable folder does not touch it either.
@@ -856,6 +862,7 @@ something to monetise.
 | [docs/PORTABLE.md](docs/PORTABLE.md) | Running without installing. The 1.6.0 zip is published with a SHA-256 sidecar; its C: clean-guest run passed on 2026-12-06, and D: remains the 1.5.6 evidence |
 | [docs/DOCKER.md](docs/DOCKER.md) | Running Papyrus and Suwayomi as a Docker Compose stack for a server install |
 | [docs/STAGING.md](docs/STAGING.md) | The staging branch, its container workflow, the deploy webhook, and rollback |
+| [docs/PWA.md](docs/PWA.md) | Installing the server install as an app, what the service worker caches, and what it refuses to cache |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | What this deployment does and does not protect you from, and the three secrets in it |
 | [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md) | What we ship and refuse to ship, signing, backup, publishing |
 | [`docs/DESKTOP-PACKAGING.md`](docs/DESKTOP-PACKAGING.md) | The Windows packaging work, phase by phase, and the defect table |

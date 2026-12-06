@@ -21,6 +21,14 @@ checkable: each carries the commit that made the change.
 
 ---
 
+## Unreleased
+
+An installable web app release.
+
+### Added
+
+**Papyrus can be installed as an app.** A server install served over HTTPS now publishes a web app manifest and a service worker, so Chrome, Edge and Android can install it and iPhone and iPad can add it to the Home Screen. The installed app opens in its own window and keeps the same account and library. Settings > About has an Install Papyrus row when the browser offers the prompt, with the iOS instruction and the browser's own fallback when it does not. The service worker caches public icons, the manifest, an offline page and hashed build assets only; it never caches authenticated pages, Livewire responses, covers, reader pages or downloads. `147371d`
+
 ## 1.6.0 - 2026-12-06
 
 A Mihon import release: a `.tachibk` now brings the shelf, bookmarks, page positions, and reading history with it, and server installs can run Papyrus as a Docker Compose stack. Dependency and security updates are included.

@@ -18,6 +18,28 @@ and search history. Every one of those tables is scoped to a user, so a second r
 the same install cannot see the first one's library. The AniList account table arrived
 later, at migration 25, and is scoped the same way.
 
+## The browser's service worker cache
+
+Installing Papyrus as an app adds a service worker to that browser. The worker caches the
+public icons, the manifest, `offline.html`, and hashed build assets under `/build/`. It does
+not cache the login page, the library, search, series, reader pages, Livewire responses,
+covers, Suwayomi page images, downloads, or any authenticated HTML.
+
+That boundary is deliberate. A cached library page would outlive the session that was
+allowed to see it, and a browser profile can be shared by more than one reader. The worker
+keeps public shell assets only, so signing out and signing in as another reader cannot
+recover the first reader's library from Cache Storage.
+
+The manifest and worker routes are public because the browser fetches them before sign-in.
+They contain the app name, colours, version, build commit and public asset paths. They
+contain no reader data and no credentials. The worker response is `no-cache`; a reverse
+proxy or CDN should not cache `/sw.js` more aggressively than that.
+
+The worker runs only on HTTPS or loopback. A plain HTTP server on a LAN address still works
+as a website but cannot register a service worker or install the app. Clearing the site's
+storage removes the worker and its cache; the server and the library are unaffected. If a
+fuller Content Security Policy is added later, it needs `worker-src 'self'`.
+
 ## The three secrets in the deployment
 
 **Suwayomi's password.** It holds the credentials for every manga account configured in

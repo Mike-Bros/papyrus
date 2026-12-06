@@ -9,6 +9,16 @@ No commit hashes, no file names, no jargon.
 
 ---
 
+## Not yet released
+
+### Install Papyrus like an app
+
+If Papyrus runs on a server with HTTPS, you can install it as an app. It opens in its own window
+and keeps the same account and library. Chrome, Edge and Android offer an install command, and
+iPhone and iPad can add it to the Home Screen. Settings > About has an Install Papyrus row when
+your browser offers one. The app still needs the server, and it only keeps the public app shell
+and an offline page in the browser, never your library or downloaded chapters.
+
 ## Version 1.6.0, 6 December 2026
 
 ### Your Mihon backup brings the shelf with it
