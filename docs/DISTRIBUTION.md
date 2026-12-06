@@ -95,7 +95,7 @@ fetched, and page 0 of chapter 1 read through the authenticated proxy as a 175,4
 gate copies `build/install` rather than running the setup executable. macOS and Linux packaging
 below remain proposals, not available downloads.
 
-The 1.5.1 build was not published. 1.5.2 through 1.5.9 were published from the rewritten
+The 1.5.1 build was not published. 1.5.2 through 1.6.0 were published from the rewritten
 tree. See [RELEASE-STATUS.md](RELEASE-STATUS.md).
 
 The 1.5.2 and later installers are unsigned. The only signing material is a self-signed

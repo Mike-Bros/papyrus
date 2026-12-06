@@ -783,14 +783,15 @@ trusting the clock; three ways of running it wrong fail with no output at all, a
 in [`build/sandbox/papyrus.wsb`](build/sandbox/papyrus.wsb).
 [`docs/DESKTOP-PACKAGING.md`](docs/DESKTOP-PACKAGING.md) lists what it asserts and what it found.
 
-**Current state, 2026-11-07:** the gate passed every check on the 1.5.9 build, including
+**Current state, 2026-12-06:** the gate passed every check on the 1.6.0 build, including
 registration, the sources page, MangaTaro, One Piece, a real chapter page, diagnostics, HTTPS,
 and a clean stop. The gate writes its report and screenshot under
 `build/sandbox-results/`. The gate copies
 `build/install` and starts it through the reader shortcut; it does not run the
-setup executable. The separate manual installer tour passed all nine steps on 2026-11-07 in
-`build/manual-sandbox-results/session-20261107-121108`, running the real setup in Spanish on a
-clean guest, and read a real chapter page.
+setup executable. The separate manual run installed the real 1.6.0 setup on a clean guest and
+registered a reader; the clean Mihon fixture was processed through the documented
+`import:run` path, landing all three shelves and filing five series under missing sources. The
+session is `build/manual-sandbox-results/session-20261205-233309`.
 
 **Historical detail, 1.5.6, 2026-11-05:** the gate passed all 89 checks on that build, started
 the install through the reader shortcut, created the first account, rendered `/sources`, added

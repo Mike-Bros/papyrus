@@ -19,7 +19,8 @@ Updated 2026-12-06.
   [`releases/1.6.0.json`](../releases/1.6.0.json). It is tagged `v1.6.0` at `5121555`
   and published at https://github.com/graynb25/papyrus/releases/tag/v1.6.0. The uploaded
   setup, portable, and sidecar were downloaded again and their SHA-256 values match. Candidate
-  CI run 47612190511 passed in 7m1s on `5121555`.
+  CI run 47612190511 passed in 7m1s on `5121555`. Final docs CI run 47612977041 passed in
+  7m36s on `db8e016`.
 - **1.5.9 is published.** It adds the immediate
   extension-update refresh and the `Update all` control on the Installed sources view. The
   full suite on the packaged PHP 8.5.12 passed 3,193 tests with 57,459 assertions, and the
