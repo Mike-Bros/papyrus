@@ -269,3 +269,8 @@ file. Lesson 264.
 - Link the issue if there is one.
 - One concern per PR. The history here has some long ones and they are all harder to review than the
   work warranted.
+
+## Contributors
+
+- [Michael Bros](https://github.com/Mike-Bros) for the Mihon `.tachibk` import parity work: library
+  filtering, categories, bookmarks, reading history, and extension discovery.
