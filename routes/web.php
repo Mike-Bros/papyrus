@@ -3,6 +3,7 @@
 use App\Http\Controllers\CbzExportController;
 use App\Http\Controllers\CoverController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\ReaderController;
 use App\Http\Controllers\ReaderProgressController;
 use App\Http\Controllers\ShowcaseController;
@@ -93,6 +94,17 @@ Route::livewire('privacy', 'pages::legal.privacy')
 Route::livewire('terms', 'pages::legal.terms')
     ->middleware('throttle:120,1')
     ->name('terms');
+
+/*
+ * The install metadata and the service worker are public for the same reason the
+ * FAQ is: the browser fetches them before the reader has signed in, and a worker
+ * behind auth would never register on the login screen.
+ */
+Route::get('manifest.webmanifest', [PwaController::class, 'manifest'])
+    ->name('pwa.manifest');
+
+Route::get('sw.js', [PwaController::class, 'serviceWorker'])
+    ->name('pwa.service-worker');
 
 Route::get('showcase', ShowcaseController::class)
     ->middleware('throttle:120,1')

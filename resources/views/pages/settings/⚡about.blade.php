@@ -150,5 +150,29 @@ new class extends Component {
             >{{ __('RSS feed') }}</a>
             {{ __('for new ones.') }}
         </p>
+
+        <section
+            class="mt-8 border-t border-zinc-200 pt-6 dark:border-white/10"
+            data-pwa-install-section
+            data-message-installed="{{ __('Papyrus is installed.') }}"
+            data-message-ios="{{ __('On iPhone and iPad, use Share, then Add to Home Screen.') }}"
+            data-message-unavailable="{{ __('Use your browser\'s Install command or your device\'s Add to Home Screen action.') }}"
+        >
+            <flux:heading level="2">{{ __('Install Papyrus') }}</flux:heading>
+
+            <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                {{ __('Install this site as an app. It opens in its own window and keeps the same account and library.') }}
+            </p>
+
+            <div class="mt-3 flex flex-wrap items-center gap-3">
+                <flux:button data-pwa-install hidden>{{ __('Install the app') }}</flux:button>
+                <span
+                    class="text-sm text-zinc-500 dark:text-zinc-400"
+                    data-pwa-install-status
+                    role="status"
+                    aria-live="polite"
+                ></span>
+            </div>
+        </section>
     </x-pages::settings.layout>
 </section>

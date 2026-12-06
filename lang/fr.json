@@ -1366,5 +1366,11 @@
     "Answers without leaving the app": "Réponses sans quitter l'appli",
     "What is recorded and where it stays": "Ce qui est enregistré et où cela reste",
     "The rules for using this install": "Les règles d'utilisation de cette installation",
-    "Open source credits": "Crédits open source"
+    "Open source credits": "Crédits open source",
+    "Install Papyrus": "Installer Papyrus",
+    "Install this site as an app. It opens in its own window and keeps the same account and library.": "Installe ce site comme une application. Il s'ouvre dans sa propre fenêtre et conserve le même compte et la même bibliothèque.",
+    "Install the app": "Installer l'application",
+    "Papyrus is installed.": "Papyrus est installée.",
+    "On iPhone and iPad, use Share, then Add to Home Screen.": "Sur iPhone et iPad, utilise Partager, puis Sur l'écran d'accueil.",
+    "Use your browser's Install command or your device's Add to Home Screen action.": "Utilise la commande Installer de ton navigateur ou l'action Ajouter à l'écran d'accueil de ton appareil."
 }

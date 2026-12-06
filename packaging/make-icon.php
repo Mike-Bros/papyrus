@@ -40,7 +40,8 @@ declare(strict_types=1);
  *     php packaging/make-icon.php
  *
  * Writes `public/favicon.svg`, `public/favicon.ico`, `public/apple-touch-icon.png`,
- * `public/icon-256.png` and `public/icon-512.png`. Requires PHP 8.4 with GD, and Chrome or Edge.
+ * `public/icon-192.png`, `public/icon-256.png`, `public/icon-512.png` and
+ * `public/icon-maskable-512.png`. Requires PHP 8.4 with GD, and Chrome or Edge.
  * Set `PAPYRUS_CHROME` to an executable path if neither is in its usual place.
  */
 const CANVAS = 512;
@@ -101,8 +102,11 @@ function treatment(int $px): array
  *
  * The width and height are the intended pixels while the viewBox stays at 512, so the same
  * geometry can be rasterised at 16 and at 512 without a separate drawing for each.
+ *
+ * A maskable frame fills the whole canvas and keeps the book inside the safe zone. The ordinary
+ * frame keeps the transparent rounded corners the tab and the installer use.
  */
-function markSvg(int $px, bool $paperBackground = false): string
+function markSvg(int $px, bool $paperBackground = false, bool $maskable = false): string
 {
     [$fraction, $stroke] = treatment($px);
 
@@ -116,16 +120,29 @@ function markSvg(int $px, bool $paperBackground = false): string
     $v700 = VERMILION_700;
     $book = BOOK_PATH;
 
-    $background = $paperBackground
+    $background = $paperBackground && ! $maskable
         ? '<rect width="512" height="512" fill="'.PAPER.'"/>'
         : '';
 
     // The CSS inset highlight is one CSS pixel on a 56 pixel seal. At 512 that is eight units.
     // The line runs past the top corners and is clipped by the tile, and is omitted below 48
     // because at those sizes it is less than a third of a pixel.
-    $highlight = $px >= 48
+    $highlight = $px >= 48 && ! $maskable
         ? '<path d="M32 36H480" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="8" stroke-linecap="butt" clip-path="url(#tile-clip)"/>'
         : '';
+
+    $mark = $maskable
+        ? '<rect width="512" height="512" fill="url(#seal)"/>'
+            .'<g transform="translate('.$offsetText.' '.$offsetText.') scale('.$scaleText.')">'
+            .'<path d="'.$book.'" fill="none" stroke="#FFFFFF" stroke-width="'.$stroke.'" stroke-linecap="round" stroke-linejoin="round"/>'
+            .'</g>'
+        : '<g transform="rotate(-3 256 256)">'
+            .'<rect x="32" y="32" width="448" height="448" rx="96" fill="url(#seal)"/>'
+            .$highlight
+            .'<g transform="translate('.$offsetText.' '.$offsetText.') scale('.$scaleText.')">'
+            .'<path d="'.$book.'" fill="none" stroke="#FFFFFF" stroke-width="'.$stroke.'" stroke-linecap="round" stroke-linejoin="round"/>'
+            .'</g>'
+            .'</g>';
 
     return <<<SVG
 <?xml version="1.0" encoding="UTF-8"?>
@@ -146,13 +163,7 @@ function markSvg(int $px, bool $paperBackground = false): string
     </clipPath>
   </defs>
   {$background}
-  <g transform="rotate(-3 256 256)">
-    <rect x="32" y="32" width="448" height="448" rx="96" fill="url(#seal)"/>
-    {$highlight}
-    <g transform="translate({$offsetText} {$offsetText}) scale({$scaleText})">
-      <path d="{$book}" fill="none" stroke="#FFFFFF" stroke-width="{$stroke}" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-  </g>
+  {$mark}
 </svg>
 
 SVG;
@@ -439,7 +450,7 @@ function fail(string $message): never
     exit(1);
 }
 
-$sizes = [512, 256, 128, 64, 48, 32, 24, 16];
+$sizes = [512, 256, 192, 128, 64, 48, 32, 24, 16];
 $raster = [];
 
 foreach ($sizes as $px) {
@@ -458,7 +469,12 @@ rasterise(markSvg(180, true), 180, 180, "{$temp}/apple-touch.png", $browser, $te
 
 copy($raster[512], "{$public}/icon-512.png");
 copy($raster[256], "{$public}/icon-256.png");
-say('wrote', 'public/icon-512.png, public/icon-256.png');
+copy($raster[192], "{$public}/icon-192.png");
+say('wrote', 'public/icon-512.png, public/icon-256.png, public/icon-192.png');
+
+rasterise(markSvg(512, false, true), 512, 512, "{$temp}/icon-maskable-512.png", $browser, $temp, 'icon-maskable-512');
+copy("{$temp}/icon-maskable-512.png", "{$public}/icon-maskable-512.png");
+say('wrote', 'public/icon-maskable-512.png');
 
 $faviconFrames = [
     16 => $raster[16],
@@ -477,7 +493,7 @@ copy("{$temp}/apple-touch.png", "{$public}/apple-touch-icon.png");
 say('wrote', 'public/apple-touch-icon.png');
 
 // Inspect the real pixels before calling any of this done.
-foreach ([16, 24, 32, 48, 64, 128, 256, 512] as $px) {
+foreach ([16, 24, 32, 48, 64, 128, 192, 256, 512] as $px) {
     $report = inspectPng($raster[$px]);
 
     if ($report['width'] !== $px || $report['height'] !== $px) {
@@ -506,6 +522,22 @@ if ($touch['width'] !== 180 || $touch['height'] !== 180 || $touch['corner_alpha'
 }
 
 say('checked', 'apple-touch 180px opaque');
+
+$maskable = inspectPng("{$temp}/icon-maskable-512.png");
+
+if ($maskable['width'] !== 512 || $maskable['height'] !== 512 || $maskable['corner_alpha'] !== 0) {
+    fail('the maskable icon is not opaque 512 px');
+}
+
+if ($maskable['coverage'] < 0.95) {
+    fail(sprintf('the maskable icon leaves %.1f%% of its canvas unpainted', (1 - $maskable['coverage']) * 100));
+}
+
+if ($maskable['white'] < 0.014) {
+    fail(sprintf('the maskable icon has almost no book: %.2f%% white', $maskable['white'] * 100));
+}
+
+say('checked', sprintf('maskable 512px opaque, ink %.1f%% book %.1f%%', $maskable['coverage'] * 100, $maskable['white'] * 100));
 
 $favicon32 = inspectPng("{$temp}/favicon-32.png");
 say('checked', sprintf('favicon 32px ink %.1f%% book %.1f%%', $favicon32['coverage'] * 100, $favicon32['white'] * 100));

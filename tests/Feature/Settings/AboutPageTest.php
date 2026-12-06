@@ -118,6 +118,28 @@ class AboutPageTest extends TestCase
     }
 
     /**
+     * The install section is present, with the browser's own fallback copy.
+     *
+     * The button stays hidden until the browser fires `beforeinstallprompt`. A page that shows an
+     * install button on Safari or Firefox would promise something those browsers do not offer.
+     */
+    public function test_it_offers_the_pwa_install_row(): void
+    {
+        $this->suwayomiIs('v2.4.2366');
+
+        $this->get(route('about.edit'))
+            ->assertOk()
+            ->assertSee('data-pwa-install-section', false)
+            ->assertSee('data-pwa-install', false)
+            ->assertSee('data-pwa-install-status', false)
+            ->assertSee('Install Papyrus')
+            ->assertSee('Install this site as an app')
+            ->assertSee('data-message-installed', false)
+            ->assertSee('data-message-ios', false)
+            ->assertSee('data-message-unavailable', false);
+    }
+
+    /**
      * The Papyrus version comes from whichever file this install actually has.
      *
      * A checkout has `VERSION` and no `version.txt`; a packaged install is the reverse. Reading only
