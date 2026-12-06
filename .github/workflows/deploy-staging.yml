@@ -25,6 +25,13 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Require the staging branch
+        run: |
+          if [ "${GITHUB_REF_NAME}" != "staging" ]; then
+            echo "deploy-staging only runs from the staging branch." >&2
+            exit 1
+          fi
+
       - name: Verify Dockerfile exists
         run: |
           if [ ! -f Dockerfile ]; then
@@ -32,11 +39,29 @@ jobs:
             exit 1
           fi
 
+      - name: Resolve staging deploy webhook
+        id: webhook
+        env:
+          WEBHOOK_URL: ${{ secrets.STAGING_DEPLOY_WEBHOOK_URL }}
+          DEPLOY_TOKEN: ${{ secrets.STAGING_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ -z "$DEPLOY_TOKEN" ]; then
+            echo "STAGING_DEPLOY_TOKEN is required when STAGING_DEPLOY_WEBHOOK_URL is set." >&2
+            exit 1
+          fi
+
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -49,7 +74,7 @@ jobs:
           echo "image=${image}" >> "$GITHUB_OUTPUT"
 
       - name: Build and push staging image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           push: true
@@ -60,7 +85,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Trigger staging deploy webhook
-        if: ${{ secrets.STAGING_DEPLOY_WEBHOOK_URL != '' }}
+        if: steps.webhook.outputs.enabled == 'true'
         env:
           WEBHOOK_URL: ${{ secrets.STAGING_DEPLOY_WEBHOOK_URL }}
           DEPLOY_TOKEN: ${{ secrets.STAGING_DEPLOY_TOKEN }}
