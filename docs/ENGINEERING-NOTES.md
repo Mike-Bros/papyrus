@@ -7862,3 +7862,7 @@ launcher code was not changed.
     **The GitHub pull ref outlives the branch.** Deleting the dependabot branch and closing
     the PR did not remove `refs/pull/2/head`, which still contains the design-review commit.
     The rewrite reduces reachability; it is not erasure.
+
+## 19. Storage cleanup, 2026-12-10
+
+`build\dist-1.6.0-candidate` was removed after measurement and owner approval. It held 532.8 MB across four files: three payload files byte identical by SHA-256 to the 1.6.0 setup and portable artifacts already in `build\dist`, and a 526 byte 1.6.0 manifest whose content is preserved in tracked `releases\1.6.0.json`. The folder was untracked, locally excluded and unreferenced. Readback after deletion confirmed the path absent, the canonical 1.6.0 payloads at their original sizes, `releases\1.6.0.json` present, and no new git status entry. Nothing on C: or outside this checkout was touched. Release artifacts, sandbox evidence, reader data, sessions, credentials and the other projects were left alone. The measured optional items remain separate decisions.
