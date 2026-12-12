@@ -29,8 +29,9 @@ Load this skill at the start of any new lead session and before handing work to 
 - Commits stay local. Pushes, CI runs, installer and build actions, and release or publication work need explicit owner approval.
 - Six gates are the operational list: the full `artisan test`, PHPStan, Pint, the dash checker, the machine-detail checker and its self-test. CI runs only the first three. PHPStan level 7 analyses `app/` and `packaging/`, not `tests/`.
 - The checkout needs both `queue:work` and `schedule:work`. Check their state without changing it first; one alone is not a working queue.
-- Model routing is agreed: `opencode-go/subq-savant-1.4-free` with variant `max` is primary for all work while it is free unlimited. Use it as much as possible to keep quota down. Fallback is `opencode-go/deepseek-v4.1-flash` for judgement and writing and `opencode-go/hy4-flash` for light reads and checks.
+- Model routing is agreed: `opencode-go/subq-savant-1.4-free` with variant `max` is primary for main work while it is free unlimited. Owner correction 2026-12-10: use `opencode-go/hy4-flash` with variant `high` or `opencode-go/muse-ember-1.1-free` with variant `max` for review and audit of large chunks. `opencode-go/deepseek-v4.1-flash` remains the fallback for judgement and writing. Muse Ember 1.1 Free is zero cost until 2026-12-15 midnight; the owner named the OpenCode Go variant on 2026-12-11. Record any deviation from SubQ max in the brief.
 - Vault first: grep the vault index before citing any slice.
+- Vault scratch body files and helper scripts may use `D:\AppData\Local\Temp\opencode` as well as the approved C: temp folder. Only files this project creates there are in scope; every other file in that folder stays untouched.
 - One vault note per accepted slice, written before that slice closes. Never batch vault writes to the end. A slice is not done until the repo doc, the vault note, and the readback all exist.
 - Use the vault to keep context lean. Read the index first, grep for keywords, open only matching notes, never bulk load the folder, and never rely on prior chat as the source of state.
 - Repository docs stay authoritative. Update the relevant doc when state changes and read back every write.
@@ -38,7 +39,7 @@ Load this skill at the start of any new lead session and before handing work to 
 
 ## 3. Current phase framing
 
-Version 1.7.1 is published, tagged `v1.7.1` at `e017d0b`, with recorded suite, gate, sandbox, installer hash and CI evidence in `docs/RELEASE-STATUS.md` and `releases/1.7.1.json`. The community translation workflow in `docs/TRANSLATING.md` is proposed and blocked until Phase 1 tooling exists, so the current catalogs are AI drafts and community contributions stay closed. The PHP Obsidian vault area and this skill are new setup, not product changes. Installer signing stays deferred; distribution uses published SHA-256 hashes and the MIT licence. Cleanup completed on 2026-12-07. `ROADMAP.md` still calls 1.5.9 the current release, so treat it as stale for release state. Do not claim closure beyond recorded evidence.
+Version 1.7.1 is published, tagged `v1.7.1` at `e017d0b`, with recorded suite, gate, sandbox, installer hash and CI evidence in `docs/RELEASE-STATUS.md` and `releases/1.7.1.json`. The community translation workflow in `docs/TRANSLATING.md` is proposed and blocked until Phase 1 tooling exists, so the current catalogs are AI drafts and community contributions stay closed. The PHP Obsidian vault area and this skill are new setup, not product changes. Installer signing stays deferred; distribution uses published SHA-256 hashes and the MIT licence. Cleanups were recorded on 2026-12-07, 2026-12-10 and 2026-12-11; read `docs/ENGINEERING-NOTES.md` sections 19 and 20 and the vault cleanup notes before claiming storage state. `ROADMAP.md` still calls 1.5.9 the current release, so treat it as stale for release state. Do not claim closure beyond recorded evidence.
 
 ## 4. Handoff trigger
 
