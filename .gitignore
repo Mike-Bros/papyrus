@@ -156,6 +156,11 @@ build/dev-scheduler.log.err
 /.openchamber
 /.openchamber/
 /.zcode
+# The knowledge layer's SQLite store. It holds hashed copies of this project's
+# own docs and vault notes, which are local context rather than source, and it
+# is rebuilt from them with one ingest. Keep it out of version control so vault
+# content never lands in the repository.
+/.knowledge/
 
 # Process logs written by the three services the notes tell you to start by
 # hand. They are per-developer runtime output, and vite.log in particular names
