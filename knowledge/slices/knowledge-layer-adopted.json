@@ -1,0 +1,156 @@
+{
+  "claims": [
+    {
+      "confidence": "proven",
+      "key": "release.1.7.1.installer.sha256",
+      "predicate": "hash",
+      "subject": "Installer SHA-256",
+      "unit": "sha256",
+      "value": "47343365fca2a59c9c1ec9c01abdc215c85011eb41098913c67d13ae7ac153b0"
+    },
+    {
+      "confidence": "proven",
+      "key": "release.1.7.1.installer.size",
+      "predicate": "bytes",
+      "subject": "Installer size",
+      "unit": "bytes",
+      "value": 258695002
+    },
+    {
+      "confidence": "proven",
+      "key": "release.1.7.1.portable.sha256",
+      "predicate": "hash",
+      "subject": "Portable SHA-256",
+      "unit": "sha256",
+      "value": "69c3f0cb75821fdcf93a850bf565ea26d3d5bf784140bb5c4e0376592af0d55e"
+    },
+    {
+      "confidence": "proven",
+      "key": "release.1.7.1.portable.size",
+      "predicate": "bytes",
+      "subject": "Portable size",
+      "unit": "bytes",
+      "value": 300691352
+    },
+    {
+      "confidence": "proven",
+      "key": "release.1.7.1.container.digest",
+      "predicate": "digest",
+      "subject": "Container digest",
+      "unit": "sha256",
+      "value": "sha256:97ba918de6e3763dc245e5bf5e766e8a9ec95dccbe63478e81a85cddcd5173c1"
+    },
+    {
+      "confidence": "proven",
+      "key": "release.1.7.1.signed",
+      "predicate": "state",
+      "subject": "Installer signing state",
+      "unit": "state",
+      "value": "unsigned"
+    },
+    {
+      "confidence": "proven",
+      "key": "release.1.7.1.suite.tests",
+      "predicate": "count",
+      "subject": "Full suite tests",
+      "unit": "tests",
+      "value": 3243
+    },
+    {
+      "confidence": "proven",
+      "key": "release.1.7.1.suite.assertions",
+      "predicate": "count",
+      "subject": "Full suite assertions",
+      "unit": "assertions",
+      "value": 57910
+    },
+    {
+      "confidence": "proven",
+      "key": "release.1.7.1.sandbox.checks",
+      "predicate": "count",
+      "subject": "Sandbox gate checks",
+      "unit": "checks",
+      "value": 89
+    },
+    {
+      "confidence": "proven",
+      "key": "release.1.7.1.sandbox.failures",
+      "predicate": "count",
+      "subject": "Sandbox gate failures",
+      "unit": "failures",
+      "value": 0
+    },
+    {
+      "confidence": "recorded",
+      "key": "scratch.move.entries",
+      "predicate": "count",
+      "subject": "Moved scratch entries",
+      "unit": "entries",
+      "value": 2044
+    },
+    {
+      "confidence": "recorded",
+      "key": "scratch.move.files",
+      "predicate": "count",
+      "subject": "Moved scratch files",
+      "unit": "files",
+      "value": 2678
+    },
+    {
+      "confidence": "recorded",
+      "key": "scratch.move.mib",
+      "predicate": "size",
+      "subject": "Moved scratch size",
+      "unit": "MiB",
+      "value": 573.79
+    },
+    {
+      "confidence": "recorded",
+      "key": "scratch.move.cred_entries",
+      "predicate": "count",
+      "subject": "Credential entries excluded",
+      "unit": "entries",
+      "value": 12
+    }
+  ],
+  "cluster": "Cluster Verification evidence",
+  "evidence": "Local store .knowledge/knowledge.db; adapted tests; validator readback of releases/1.7.1.json, docs/RELEASE-STATUS.md and docs/ENGINEERING-NOTES.md section 20",
+  "id": "knowledge-layer-adopted",
+  "schema": "papyrus-slice-claim/v1",
+  "source": "tools/knowledge/papyrus_knowledge.py; docs/KNOWLEDGE-LAYER.md; releases/1.7.1.json; docs/RELEASE-STATUS.md; docs/ENGINEERING-NOTES.md section 20",
+  "summary": "Local hashed evidence store, typed claim graph and graph plus keyword retrieval beside the vault, with a validator that re-reads the 1.7.1 release record, release bullet and section 20 scratch record.",
+  "tags": [
+    "knowledge",
+    "evidence",
+    "graph",
+    "retrieval",
+    "sqlite",
+    "sha256",
+    "validation",
+    "tooling"
+  ],
+  "title": "Knowledge layer adopted",
+  "vault": {
+    "body_file": "knowledge/slices/knowledge-layer-adopted.body.md",
+    "body_sha256": "0d71a5040ca055536cb4e4715ade5aa1d8dbfd3bde80fab0af13901556998561",
+    "cluster": "Cluster Verification evidence",
+    "command": "powershell -NoProfile -ExecutionPolicy Bypass -File tools\\vault-note-php.ps1 -VaultPath \"D:\\Data\\OBSD\\OpenChamber\\OpenChamber\" -NoteId \"knowledge-layer-adopted\" -Title \"Knowledge layer adopted\" -Tags \"knowledge,evidence,graph,retrieval,sqlite,sha256,validation,tooling\" -Summary \"Local hashed evidence store, typed claim graph and graph plus keyword retrieval beside the vault, with a validator that re-reads the 1.7.1 release record, release bullet and section 20 scratch record.\" -Source \"tools/knowledge/papyrus_knowledge.py; docs/KNOWLEDGE-LAYER.md; releases/1.7.1.json; docs/RELEASE-STATUS.md; docs/ENGINEERING-NOTES.md section 20\" -Evidence \"Local store .knowledge/knowledge.db; adapted tests; validator readback of releases/1.7.1.json, docs/RELEASE-STATUS.md and docs/ENGINEERING-NOTES.md section 20\" -BodyFile \"knowledge/slices/knowledge-layer-adopted.body.md\" -Cluster \"Cluster Verification evidence\"",
+    "evidence": "Local store .knowledge/knowledge.db; adapted tests; validator readback of releases/1.7.1.json, docs/RELEASE-STATUS.md and docs/ENGINEERING-NOTES.md section 20",
+    "note_id": "knowledge-layer-adopted",
+    "project_folder": "PHP Papyrus",
+    "source": "tools/knowledge/papyrus_knowledge.py; docs/KNOWLEDGE-LAYER.md; releases/1.7.1.json; docs/RELEASE-STATUS.md; docs/ENGINEERING-NOTES.md section 20",
+    "summary": "Local hashed evidence store, typed claim graph and graph plus keyword retrieval beside the vault, with a validator that re-reads the 1.7.1 release record, release bullet and section 20 scratch record.",
+    "tags": [
+      "knowledge",
+      "evidence",
+      "graph",
+      "retrieval",
+      "sqlite",
+      "sha256",
+      "validation",
+      "tooling"
+    ],
+    "title": "Knowledge layer adopted",
+    "vault_root": "D:\\Data\\OBSD\\OpenChamber\\OpenChamber"
+  }
+}
