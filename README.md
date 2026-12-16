@@ -868,6 +868,7 @@ something to monetise.
 | [docs/TRANSLATING.md](docs/TRANSLATING.md) | How community translations are proposed, reviewed, validated, released and rolled back |
 | [docs/DOCKER.md](docs/DOCKER.md) | Running Papyrus and Suwayomi as a Docker Compose stack for a server install |
 | [docs/STAGING.md](docs/STAGING.md) | The staging branch, its container workflow, the deploy webhook, and rollback |
+| [docs/SSO.md](docs/SSO.md) | Signing in through an OpenID Connect provider such as authentik or Keycloak, and how existing accounts are linked |
 | [docs/PWA.md](docs/PWA.md) | Installing the server install as an app, what the service worker caches, and what it refuses to cache |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | What this deployment does and does not protect you from, and the three secrets in it |
 | [`docs/DISTRIBUTION.md`](docs/DISTRIBUTION.md) | What we ship and refuse to ship, signing, backup, publishing |

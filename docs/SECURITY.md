@@ -64,6 +64,10 @@ environment and nothing writes it anywhere: it is sent in one request, the token
 anilist.co, and it reaches no table and no rendered page. Keep it in `.env`. The
 `ANILIST_OAUTH_CLIENT_ID` beside it is the public half and is not a secret.
 
+**`OIDC_CLIENT_SECRET`**, only when single sign-on is configured (see [SSO.md](SSO.md)). It is
+read from the environment and sent only to the provider's token endpoint. Keep it in `.env`
+for the same reasons.
+
 ## AniList tokens are encrypted at rest
 
 `anilist_accounts.access_token` is a `text` column with Laravel's `encrypted` cast, so the
@@ -179,7 +183,12 @@ Worth knowing before deciding what to add in front of it:
   configured host nor a loopback address is refused before the request is handled. There are
   separate limiters for two-factor and passkey challenges.
 - **Two-factor authentication** is available per account, with password confirmation to
-  enable or disable it.
+  enable or disable it. An OpenID Connect sign-in does not ask for it; MFA for SSO belongs at
+  the provider.
+- **OpenID Connect sign-in** is off by default. When it is on, the ID token's signature is
+  verified against the provider's keys and its issuer, audience, expiry and nonce are checked
+  before any claim is used, and the flow carries state and PKCE. An existing account is linked
+  by email only when the provider marks the address verified. [SSO.md](SSO.md) has the rules.
 - **Passkeys** are available per account, and `.well-known/passkey-endpoints` is public by
   necessity, since that is what a passkey provider fetches.
 - **Every page image streams through a Laravel route**, with an allow-list of the two URL
