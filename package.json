@@ -9,21 +9,21 @@
     "devDependencies": {
         "@laravel/passkeys": "^0.4.1",
         "@tailwindcss/vite": "^4.3.5",
-        "concurrently": "^10.0.7",
+        "concurrently": "^10.1.0",
         "flag-icons": "^7.6.0",
         "fontaine": "^1.1.0",
         "laravel-vite-plugin": "^3.2.1",
         "tailwindcss": "^4.0.7",
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
-        "vite-plus": "1.8.0"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+        "vite-plus": "1.9.0"
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1",
-        "@rollup/rollup-linux-x64-gnu": "4.69.2",
+        "@rollup/rollup-linux-x64-gnu": "4.70.1",
         "@tailwindcss/oxide-linux-x64-gnu": "^4.0.1",
         "lightningcss-linux-x64-gnu": "^1.29.1"
     },
     "overrides": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
     }
 }
