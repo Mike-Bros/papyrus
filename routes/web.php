@@ -3,6 +3,7 @@
 use App\Http\Controllers\CbzExportController;
 use App\Http\Controllers\CoverController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\OidcController;
 use App\Http\Controllers\PwaController;
 use App\Http\Controllers\ReaderController;
 use App\Http\Controllers\ReaderProgressController;
@@ -21,6 +22,17 @@ Route::get('/', function () {
         ? redirect()->route('library')
         : redirect()->route('login');
 })->name('home');
+
+/*
+ * OpenID Connect sign-in. Both routes answer 404 unless OIDC_ENABLED is on and configured; see
+ * OidcController and docs/SSO.md. Guest-only, because a signed-in reader has nothing to sign in
+ * to, and throttled like the other public routes because each callback makes outbound requests to
+ * the provider.
+ */
+Route::middleware(['guest', 'throttle:30,1'])->group(function () {
+    Route::get('auth/oidc/redirect', [OidcController::class, 'redirect'])->name('oidc.redirect');
+    Route::get('auth/oidc/callback', [OidcController::class, 'callback'])->name('oidc.callback');
+});
 
 /*
  * The language switch.

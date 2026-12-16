@@ -317,6 +317,65 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | OpenID Connect sign-in
+    |--------------------------------------------------------------------------
+    |
+    | Optional single sign-on against any OpenID Connect provider (authentik,
+    | Keycloak, Authelia, Pocket ID and others). Off unless OIDC_ENABLED is true
+    | and the issuer, client id and client secret are all set. Password login,
+    | two-factor and passkeys are unchanged when this is on. docs/SSO.md has the
+    | setup and the rules for linking existing accounts.
+    |
+    */
+
+    'oidc' => [
+        'enabled' => (bool) env('OIDC_ENABLED', false),
+
+        /*
+         * The issuer URL exactly as the provider publishes it. Discovery reads
+         * `<issuer>/.well-known/openid-configuration`, and the `iss` claim in
+         * every ID token must equal this string.
+         */
+        'issuer' => env('OIDC_ISSUER'),
+        'client_id' => env('OIDC_CLIENT_ID'),
+        'client_secret' => env('OIDC_CLIENT_SECRET'),
+        'scopes' => env('OIDC_SCOPES', 'openid email profile'),
+
+        /*
+         * Only when the outside-facing address differs from APP_URL. Defaults to
+         * the oidc.callback route on APP_URL.
+         */
+        'redirect_uri' => env('OIDC_REDIRECT_URI'),
+
+        /*
+         * Empty means the translated default, "Sign in with SSO".
+         */
+        'button_label' => env('OIDC_BUTTON_LABEL'),
+
+        'auto_redirect' => (bool) env('OIDC_AUTO_REDIRECT', false),
+        'allow_registration' => (bool) env('OIDC_ALLOW_REGISTRATION', false),
+        'admin_group' => env('OIDC_ADMIN_GROUP'),
+        'groups_claim' => env('OIDC_GROUPS_CLAIM', 'groups'),
+        'password_login' => (bool) env('OIDC_PASSWORD_LOGIN', true),
+        'provider_logout' => (bool) env('OIDC_PROVIDER_LOGOUT', true),
+
+        /*
+         * Seconds of clock skew allowed on exp, nbf and iat. Sixty is the usual
+         * margin between two hosts that both run NTP.
+         */
+        'leeway' => 60,
+        'timeout' => (int) env('OIDC_TIMEOUT', 10),
+
+        /*
+         * How long the discovery document and the signing keys are cached. A key
+         * that is not in the cached set triggers one fresh fetch, so a provider
+         * that rotates keys is followed without waiting for this to expire.
+         */
+        'cache_seconds' => 3600,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Library checks
     |--------------------------------------------------------------------------
     |

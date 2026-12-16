@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ReadinessController;
+use App\Http\Middleware\PasswordLoginMustBeAllowed;
 use App\Http\Middleware\RegistrationMustBeAllowed;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
@@ -70,6 +71,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
          */
         $middleware->web(append: [
             SetLocale::class,
+            PasswordLoginMustBeAllowed::class,
             RegistrationMustBeAllowed::class,
             ThrottleAuthPosts::class,
         ]);

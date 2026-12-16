@@ -79,7 +79,7 @@ class CatalogParityTest extends TestCase
     {
         $spanish = $this->catalog('es');
 
-        $this->assertCount(1374, $spanish);
+        $this->assertCount(1384, $spanish);
 
         foreach (['fr', 'pt_BR'] as $locale) {
             $this->assertSame(

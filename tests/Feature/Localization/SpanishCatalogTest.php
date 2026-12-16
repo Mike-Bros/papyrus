@@ -101,6 +101,9 @@ class SpanishCatalogTest extends TestCase
             'app/Support/AdultContent.php',
             'app/AniList/Preference.php',
             'app/Http/Controllers/AniListCallbackController.php',
+            'app/Http/Controllers/OidcController.php',
+            'app/Oidc/Settings.php',
+            'app/Oidc/SignIn.php',
             'app/Models/BulkMigration.php',
             'app/Models/MigrationSearch.php',
         ];

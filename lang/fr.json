@@ -1372,5 +1372,15 @@
     "Install the app": "Installer l'application",
     "Papyrus is installed.": "Papyrus est installée.",
     "On iPhone and iPad, use Share, then Add to Home Screen.": "Sur iPhone et iPad, utilise Partager, puis Sur l'écran d'accueil.",
-    "Use your browser's Install command or your device's Add to Home Screen action.": "Utilise la commande Installer de ton navigateur ou l'action Ajouter à l'écran d'accueil de ton appareil."
+    "Use your browser's Install command or your device's Add to Home Screen action.": "Utilise la commande Installer de ton navigateur ou l'action Ajouter à l'écran d'accueil de ton appareil.",
+    "Sign in with SSO": "Se connecter avec le SSO",
+    "Sign in with your identity provider": "Connectez-vous avec votre fournisseur d'identité",
+    "The sign-in request expired before your identity provider answered. Start again.": "La demande de connexion a expiré avant la réponse de votre fournisseur d'identité. Recommencez.",
+    "Your identity provider did not approve the sign-in.": "Votre fournisseur d'identité n'a pas approuvé la connexion.",
+    "Sign-in with your identity provider failed. Try again, or ask the install owner to check the server log.": "La connexion avec votre fournisseur d'identité a échoué. Réessayez ou demandez au propriétaire de l'installation de consulter le journal du serveur.",
+    "An account with this email address already exists, but your identity provider has not verified the address, so it was not linked.": "Un compte avec cette adresse e-mail existe déjà, mais votre fournisseur d'identité n'a pas vérifié l'adresse, il n'a donc pas été lié.",
+    "The account with this email address is already linked to a different single sign-on identity.": "Le compte avec cette adresse e-mail est déjà lié à une autre identité d'authentification unique.",
+    "There is no Papyrus account for this sign-in. Ask the install owner to create one.": "Il n'existe aucun compte Papyrus pour cette connexion. Demandez au propriétaire de l'installation d'en créer un.",
+    "Your identity provider did not share an email address, and a new account needs one.": "Votre fournisseur d'identité n'a pas communiqué d'adresse e-mail, et un nouveau compte en a besoin.",
+    "This install is for a single reader and already has one, so no new account was made.": "Cette installation est prévue pour un seul lecteur et en a déjà un, aucun nouveau compte n'a donc été créé."
 }
