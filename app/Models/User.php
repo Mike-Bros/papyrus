@@ -30,6 +30,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string|null $remember_token
  * @property int $tour_step
  * @property Carbon|null $tour_completed_at
+ * @property string|null $oidc_issuer
+ * @property string|null $oidc_subject
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
