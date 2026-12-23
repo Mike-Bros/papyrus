@@ -73,9 +73,32 @@ the installed app does not delete the server's library.
 - `resources/views/pwa/service-worker.blade.php` is the worker, with the cache name tied to the
   build.
 - `public/offline.html` is the self-contained fallback page.
-- `resources/views/partials/head.blade.php` adds the manifest, theme colour, Apple metadata and
+- `resources/views/partials/head.blade.php` adds the manifest, the light and dark theme colours,
+  the favicons, Apple metadata and
   version tags.
-- `packaging/make-icon.php` writes the 192, 256, 512 and maskable 512 icons.
+- `packaging/make-icon.php` writes every icon: the favicons, the 192, 256, 512 and 1024 icons,
+  the maskable 192 and 512, the monochrome 512 and the Apple touch icon.
+
+### Icons by platform
+
+| Platform | Reads |
+| --- | --- |
+| Desktop tabs | `favicon.svg`, with `favicon.ico` and `favicon-16.png`, `-32`, `-48` for browsers without SVG favicons |
+| Chrome and Edge install, desktop | manifest `any` icons, 192 to 1024 |
+| Android home screen | manifest `maskable` 192 and 512, cropped to the launcher's shape |
+| Android themed icons and notification badge | manifest `monochrome` 512, the book alone, read for its alpha |
+| iOS and iPadOS home screen | `apple-touch-icon.png`, opaque 180 |
+| Windows shortcuts and installer | `favicon.ico`, 16, 20, 24, 32, 40, 48, 64, 128 and 256 frames |
+
+The page's theme colour follows the backdrop rather than the brand: `#FAF9F6` in light and
+`#08090B` in dark, chosen by `prefers-color-scheme`, which is what Flux's default "system"
+appearance follows. The manifest carries the dark value as `theme_color` and `background_color`,
+because a manifest has one colour and every layout renders dark server side. A reader who picks
+light or dark by hand in Settings gets the page in that appearance, while the browser bar still
+follows the system setting.
+
+The favicon has no dark variant. The tile is opaque vermilion with a white book, and rendered at
+16 and 32 pixels on `#FFFFFF` and on `#1D2027` it reads the same on both.
 
 The manifest and worker routes are public because the browser fetches them before sign-in. The
 worker response is `no-cache`; a reverse proxy or CDN must not cache `/sw.js` more aggressively

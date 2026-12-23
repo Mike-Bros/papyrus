@@ -28,16 +28,26 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class PwaController extends Controller
 {
-    private const THEME_COLOR = '#C83E2B';
-
-    private const BACKGROUND_COLOR = '#0C0A09';
+    /**
+     * The dark backdrop, `--color-zinc-950` under `.dark` in resources/css/app.css,
+     * oklch(0.138 0.005 260) converted to sRGB.
+     *
+     * A manifest holds one colour for the splash and the window before the page
+     * loads. Every layout renders `class="dark"` server side, so the default is
+     * the dark backdrop, and the page's own theme-color pair in the head partial
+     * takes over once it loads. The brand vermilion here used to flash before that
+     * pair replaced it.
+     */
+    private const INK = '#08090B';
 
     /**
      * The install metadata a browser reads before it offers the app.
      *
      * The icons are the same files the tab and the installer use. The maskable
-     * frame is separate because Android crops a maskable icon and the ordinary
-     * frame has transparent corners.
+     * frames are separate because Android crops a maskable icon and the ordinary
+     * frame has transparent corners. The monochrome frame is the book alone,
+     * because Android reads only its alpha for the notification badge and for
+     * launchers that tint every icon to the wallpaper.
      */
     public function manifest(): JsonResponse
     {
@@ -52,8 +62,8 @@ final class PwaController extends Controller
             'scope' => '/',
             'display' => 'standalone',
             'orientation' => 'any',
-            'background_color' => self::BACKGROUND_COLOR,
-            'theme_color' => self::THEME_COLOR,
+            'background_color' => self::INK,
+            'theme_color' => self::INK,
             'categories' => ['books', 'entertainment'],
             'prefer_related_applications' => false,
             'icons' => [
@@ -76,10 +86,28 @@ final class PwaController extends Controller
                     'purpose' => 'any',
                 ],
                 [
+                    'src' => '/icon-1024.png',
+                    'sizes' => '1024x1024',
+                    'type' => 'image/png',
+                    'purpose' => 'any',
+                ],
+                [
+                    'src' => '/icon-maskable-192.png',
+                    'sizes' => '192x192',
+                    'type' => 'image/png',
+                    'purpose' => 'maskable',
+                ],
+                [
                     'src' => '/icon-maskable-512.png',
                     'sizes' => '512x512',
                     'type' => 'image/png',
                     'purpose' => 'maskable',
+                ],
+                [
+                    'src' => '/icon-monochrome-512.png',
+                    'sizes' => '512x512',
+                    'type' => 'image/png',
+                    'purpose' => 'monochrome',
                 ],
             ],
         ], 200, ['Content-Type' => 'application/manifest+json']);
