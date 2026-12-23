@@ -524,6 +524,29 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Profiling
+    |--------------------------------------------------------------------------
+    |
+    | Off by default. When on, every request, queue job, scheduled task and
+    | Suwayomi call is timed into a file under storage, and /metrics serves it
+    | to a caller holding the token. See docs/PROFILING.md.
+    |
+    */
+
+    'profiling' => [
+        'enabled' => (bool) env('PAPYRUS_PROFILING', false),
+
+        'token' => env('PAPYRUS_PROFILING_TOKEN'),
+
+        'server_timing' => (bool) env('PAPYRUS_PROFILING_SERVER_TIMING', true),
+
+        'slow_ms' => (int) env('PAPYRUS_PROFILING_SLOW_MS', 0),
+
+        'path' => env('PAPYRUS_PROFILING_PATH'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Schema snapshot
     |--------------------------------------------------------------------------
     |
