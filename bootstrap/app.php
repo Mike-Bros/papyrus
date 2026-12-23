@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\ReadinessController;
 use App\Http\Middleware\RegistrationMustBeAllowed;
 use App\Http\Middleware\SecurityHeaders;
@@ -51,6 +52,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
          */
         then: function (): void {
             Route::get('ready', ReadinessController::class)->name('ready');
+
+            // Outside every group for the same reason. It answers 404 unless profiling is on.
+            Route::get('metrics', MetricsController::class)->name('profiling.metrics');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
