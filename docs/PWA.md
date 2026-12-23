@@ -87,7 +87,7 @@ the installed app does not delete the server's library.
 | Chrome and Edge install, desktop | manifest `any` icons, 192 to 1024 |
 | Android home screen | manifest `maskable` 192 and 512, cropped to the launcher's shape |
 | Android themed icons and notification badge | manifest `monochrome` 512, the book alone, read for its alpha |
-| iOS and iPadOS home screen | `apple-touch-icon.png`, opaque 180 |
+| iOS and iPadOS home screen | `apple-touch-icon.png`, opaque 180, full bleed because iOS applies its own rounded mask |
 | Windows shortcuts and installer | `favicon.ico`, 16, 20, 24, 32, 40, 48, 64, 128 and 256 frames |
 
 The page's theme colour follows the backdrop rather than the brand: `#FAF9F6` in light and

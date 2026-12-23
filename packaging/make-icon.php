@@ -538,8 +538,11 @@ say('wrote', 'public/favicon.svg');
 
 rasterise(faviconSvg(), 32, 32, "{$temp}/favicon-32.png", $browser, $temp, 'favicon-32');
 
-// The Apple touch icon must be opaque: iOS composites transparency onto black.
-rasterise(markSvg(180, true), 180, 180, "{$temp}/apple-touch.png", $browser, $temp, 'apple-touch');
+// The Apple touch icon must be opaque: iOS composites transparency onto black. iOS and iPadOS
+// also cut every home screen icon to their own rounded square, so the icon is drawn full bleed
+// like the maskable frame. The earlier paper margin showed as a cream ring inside that mask,
+// which on a dark home screen read as an icon inside an icon.
+rasterise(markSvg(180, false, true), 180, 180, "{$temp}/apple-touch.png", $browser, $temp, 'apple-touch');
 
 foreach ([1024, 512, 256, 192] as $px) {
     copy($raster[$px], "{$public}/icon-{$px}.png");
