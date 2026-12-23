@@ -3,18 +3,20 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#faf9f6" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0c0a09" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#FAF9F6" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#08090B" media="(prefers-color-scheme: dark)">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <meta name="robots" content="noindex">
     <title>Papyrus is offline</title>
     <style>
+        /* Dark values are the app.css dark zinc ramp: zinc-950 backdrop, zinc-900 card,
+           zinc-50 ink and zinc-300 muted. Light stays on zinc-50 below. */
         :root {
             color-scheme: dark;
-            --bg: #0c0a09;
-            --card: #171412;
-            --ink: #f5f1ea;
-            --muted: #a8a29a;
+            --bg: #08090B;
+            --card: #111315;
+            --ink: #EBEDEF;
+            --muted: #A3A5AA;
             --line: rgba(255, 255, 255, 0.1);
             --accent: #f97459;
         }
@@ -22,7 +24,7 @@
         @media (prefers-color-scheme: light) {
             :root {
                 color-scheme: light;
-                --bg: #faf9f6;
+                --bg: #FAF9F6;
                 --card: #ffffff;
                 --ink: #1c1917;
                 --muted: #57534e;
