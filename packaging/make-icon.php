@@ -24,7 +24,7 @@ declare(strict_types=1);
  * ## Why the small frames are not a straight reduction
  *
  * At 48 pixels and above the book keeps the seal's exact 42.86 percent proportion and 1.5 unit
- * stroke. At 32, 24 and 16 the line is made heavier and the book a little larger, because a
+ * stroke. At 40, 32, 24, 20 and 16 the line is made heavier and the book a little larger, because a
  * faithful reduction of a 1.5 unit outline at sixteen pixels is a red tile with a grey smudge. The
  * treatments are measurements from the delivered set, not preferences.
  *
@@ -39,10 +39,26 @@ declare(strict_types=1);
  *
  *     php packaging/make-icon.php
  *
- * Writes `public/favicon.svg`, `public/favicon.ico`, `public/apple-touch-icon.png`,
- * `public/icon-192.png`, `public/icon-256.png`, `public/icon-512.png` and
- * `public/icon-maskable-512.png`. Requires PHP 8.4 with GD, and Chrome or Edge.
- * Set `PAPYRUS_CHROME` to an executable path if neither is in its usual place.
+ * Writes `public/favicon.svg`, `public/favicon.ico`, `public/favicon-16.png`,
+ * `public/favicon-32.png`, `public/favicon-48.png`, `public/apple-touch-icon.png`,
+ * `public/icon-192.png`, `public/icon-256.png`, `public/icon-512.png`, `public/icon-1024.png`,
+ * `public/icon-maskable-192.png`, `public/icon-maskable-512.png` and
+ * `public/icon-monochrome-512.png`. Requires PHP 8.4 with GD, and Chrome, Edge or Chromium.
+ * Set `PAPYRUS_CHROME` to an executable path if none is in its usual place.
+ *
+ * ## Why there is a monochrome frame
+ *
+ * Android draws a manifest icon with `purpose: "monochrome"` as a flat silhouette: the notification
+ * badge, and the themed icon on launchers that tint every icon to the wallpaper. Only the alpha
+ * channel is read. A silhouette of the whole tile would be a solid blob with a book shaped hole, so
+ * the frame is the book alone, in the same place and weight as the maskable frame, and the
+ * launcher supplies the tile.
+ *
+ * ## Why the favicon has no dark variant
+ *
+ * The tile is an opaque vermilion square with a white book, so it carries its own contrast. Rendered
+ * at 16 and 32 pixels on #FFFFFF and on #1D2027 it read the same on both, so a
+ * `prefers-color-scheme` rule would only add a second drawing to keep in step.
  */
 const CANVAS = 512;
 const TILE = 448;
@@ -50,6 +66,14 @@ const TILE_RADIUS = 96;
 const VERMILION_500 = '#F97459';
 const VERMILION_700 = '#C83E2B';
 const PAPER = '#FAF9F6';
+
+/**
+ * The maskable safe zone, as a radius from the centre over the icon's width.
+ *
+ * W3C Web App Manifest, icon masks: the minimum safe zone is a centred circle whose radius is 40
+ * percent of the icon. Anything outside it may be cropped by a launcher's mask.
+ */
+const SAFE_ZONE = 0.40;
 
 /**
  * Heroicons book-open, outline, 24 unit viewBox.
@@ -85,14 +109,18 @@ say('browser', $browser);
 /**
  * The optical treatment for one output size.
  *
+ * The 20 and 40 pixel Windows frames take the treatment below them. Measured: the 20 measured 1.0
+ * percent white book with the 24 treatment and 6.2 with the 16; the 40 measured 0.4 with the exact
+ * stroke and 2.8 with the 32 treatment.
+ *
  * @return array{0: float, 1: float} the glyph box as a fraction of the tile, and the stroke width
  */
 function treatment(int $px): array
 {
     return match (true) {
-        $px <= 16 => [0.68, 2.6],
+        $px <= 20 => [0.68, 2.6],
         $px <= 24 => [0.62, 2.1],
-        $px <= 32 => [0.56, 1.8],
+        $px <= 40 => [0.56, 1.8],
         default => [EXACT_FRACTION, 1.5],
     };
 }
@@ -103,10 +131,11 @@ function treatment(int $px): array
  * The width and height are the intended pixels while the viewBox stays at 512, so the same
  * geometry can be rasterised at 16 and at 512 without a separate drawing for each.
  *
- * A maskable frame fills the whole canvas and keeps the book inside the safe zone. The ordinary
- * frame keeps the transparent rounded corners the tab and the installer use.
+ * A maskable frame fills the whole canvas and keeps the book inside the safe zone. A monochrome
+ * frame is the maskable frame's book on a transparent canvas. The ordinary frame keeps the
+ * transparent rounded corners the tab and the installer use.
  */
-function markSvg(int $px, bool $paperBackground = false, bool $maskable = false): string
+function markSvg(int $px, bool $paperBackground = false, bool $maskable = false, bool $monochrome = false): string
 {
     [$fraction, $stroke] = treatment($px);
 
@@ -131,18 +160,19 @@ function markSvg(int $px, bool $paperBackground = false, bool $maskable = false)
         ? '<path d="M32 36H480" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="8" stroke-linecap="butt" clip-path="url(#tile-clip)"/>'
         : '';
 
-    $mark = $maskable
-        ? '<rect width="512" height="512" fill="url(#seal)"/>'
-            .'<g transform="translate('.$offsetText.' '.$offsetText.') scale('.$scaleText.')">'
-            .'<path d="'.$book.'" fill="none" stroke="#FFFFFF" stroke-width="'.$stroke.'" stroke-linecap="round" stroke-linejoin="round"/>'
-            .'</g>'
-        : '<g transform="rotate(-3 256 256)">'
+    $glyph = '<g transform="translate('.$offsetText.' '.$offsetText.') scale('.$scaleText.')">'
+        .'<path d="'.$book.'" fill="none" stroke="#FFFFFF" stroke-width="'.$stroke.'" stroke-linecap="round" stroke-linejoin="round"/>'
+        .'</g>';
+
+    $mark = match (true) {
+        $monochrome => $glyph,
+        $maskable => '<rect width="512" height="512" fill="url(#seal)"/>'.$glyph,
+        default => '<g transform="rotate(-3 256 256)">'
             .'<rect x="32" y="32" width="448" height="448" rx="96" fill="url(#seal)"/>'
             .$highlight
-            .'<g transform="translate('.$offsetText.' '.$offsetText.') scale('.$scaleText.')">'
-            .'<path d="'.$book.'" fill="none" stroke="#FFFFFF" stroke-width="'.$stroke.'" stroke-linecap="round" stroke-linejoin="round"/>'
-            .'</g>'
-            .'</g>';
+            .$glyph
+            .'</g>',
+    };
 
     return <<<SVG
 <?xml version="1.0" encoding="UTF-8"?>
@@ -231,6 +261,11 @@ function findBrowser(): string
         'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
         'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
         $local === null ? null : $local.'\\Microsoft\\Edge\\Application\\msedge.exe',
+        '/usr/bin/google-chrome-stable',
+        '/usr/bin/google-chrome',
+        '/usr/bin/chromium',
+        '/usr/bin/chromium-browser',
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     ];
 
     foreach ($candidates as $candidate) {
@@ -239,7 +274,7 @@ function findBrowser(): string
         }
     }
 
-    fail('no Chrome or Edge executable found; set PAPYRUS_CHROME to one');
+    fail('no Chrome, Edge or Chromium executable found; set PAPYRUS_CHROME to one');
 }
 
 /**
@@ -261,7 +296,7 @@ function rasterise(
         unlink($destination);
     }
 
-    $url = 'file:///'.str_replace('\\', '/', $source);
+    $url = 'file:///'.ltrim(str_replace('\\', '/', $source), '/');
     $command = escapeshellarg($browser)
         .' --headless --disable-gpu --hide-scrollbars --no-first-run --no-default-browser-check'
         .' --force-device-scale-factor=1 --default-background-color=00000000'
@@ -421,6 +456,45 @@ function verifyIco(string $path): array
     return $sizes;
 }
 
+/**
+ * How far from the centre the book's ink reaches, as a fraction of the icon's width.
+ *
+ * A maskable frame is opaque everywhere, so its book is found by its white pixels. A monochrome
+ * frame is the book alone, so any pixel with alpha counts.
+ */
+function safeZoneReach(string $path, bool $whiteOnly): float
+{
+    $image = imagecreatefrompng($path);
+
+    if (! $image instanceof GdImage) {
+        fail("could not decode {$path}");
+    }
+
+    $width = imagesx($image);
+    $height = imagesy($image);
+    $centreX = $width / 2;
+    $centreY = $height / 2;
+    $reach = 0.0;
+
+    for ($y = 0; $y < $height; $y++) {
+        for ($x = 0; $x < $width; $x++) {
+            $rgba = (int) imagecolorat($image, $x, $y);
+            $alpha = ($rgba >> 24) & 0x7F;
+            $ink = $whiteOnly
+                ? $alpha < 10 && (($rgba >> 16) & 0xFF) > 232 && (($rgba >> 8) & 0xFF) > 232 && ($rgba & 0xFF) > 232
+                : $alpha < 119;
+
+            if ($ink) {
+                $reach = max($reach, hypot($x + 0.5 - $centreX, $y + 0.5 - $centreY));
+            }
+        }
+    }
+
+    imagedestroy($image);
+
+    return $reach / $width;
+}
+
 function removeTree(string $directory): void
 {
     $iterator = new RecursiveIteratorIterator(
@@ -450,7 +524,7 @@ function fail(string $message): never
     exit(1);
 }
 
-$sizes = [512, 256, 192, 128, 64, 48, 32, 24, 16];
+$sizes = [1024, 512, 256, 192, 128, 64, 48, 40, 32, 24, 20, 16];
 $raster = [];
 
 foreach ($sizes as $px) {
@@ -467,24 +541,40 @@ rasterise(faviconSvg(), 32, 32, "{$temp}/favicon-32.png", $browser, $temp, 'favi
 // The Apple touch icon must be opaque: iOS composites transparency onto black.
 rasterise(markSvg(180, true), 180, 180, "{$temp}/apple-touch.png", $browser, $temp, 'apple-touch');
 
-copy($raster[512], "{$public}/icon-512.png");
-copy($raster[256], "{$public}/icon-256.png");
-copy($raster[192], "{$public}/icon-192.png");
-say('wrote', 'public/icon-512.png, public/icon-256.png, public/icon-192.png');
+foreach ([1024, 512, 256, 192] as $px) {
+    copy($raster[$px], "{$public}/icon-{$px}.png");
+}
 
-rasterise(markSvg(512, false, true), 512, 512, "{$temp}/icon-maskable-512.png", $browser, $temp, 'icon-maskable-512');
-copy("{$temp}/icon-maskable-512.png", "{$public}/icon-maskable-512.png");
-say('wrote', 'public/icon-maskable-512.png');
+say('wrote', 'public/icon-1024.png, public/icon-512.png, public/icon-256.png, public/icon-192.png');
 
-$faviconFrames = [
-    16 => $raster[16],
-    24 => $raster[24],
-    32 => $raster[32],
-    48 => $raster[48],
-    64 => $raster[64],
-    128 => $raster[128],
-    256 => $raster[256],
-];
+// The PNG favicons are the ICO's own 16, 32 and 48 frames, so a browser that takes a sized PNG
+// link over the ICO gets the same tuned drawing rather than a reduction of the 512.
+foreach ([16, 32, 48] as $px) {
+    copy($raster[$px], "{$public}/favicon-{$px}.png");
+}
+
+say('wrote', 'public/favicon-16.png, public/favicon-32.png, public/favicon-48.png');
+
+foreach ([512, 192] as $px) {
+    rasterise(markSvg($px, false, true), $px, $px, "{$temp}/icon-maskable-{$px}.png", $browser, $temp, "icon-maskable-{$px}");
+    copy("{$temp}/icon-maskable-{$px}.png", "{$public}/icon-maskable-{$px}.png");
+}
+
+say('wrote', 'public/icon-maskable-512.png, public/icon-maskable-192.png');
+
+rasterise(markSvg(512, false, false, true), 512, 512, "{$temp}/icon-monochrome-512.png", $browser, $temp, 'icon-monochrome-512');
+copy("{$temp}/icon-monochrome-512.png", "{$public}/icon-monochrome-512.png");
+say('wrote', 'public/icon-monochrome-512.png');
+
+// Microsoft's app icon construction guidance lists 20 and 40 among the shell's scale sizes, the
+// 125 percent steps of 16 and 32. Without those frames Windows shrinks the 24 and the 48, which
+// softens the book's outline on a 125 percent display.
+$icoSizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
+$faviconFrames = [];
+
+foreach ($icoSizes as $px) {
+    $faviconFrames[$px] = $raster[$px];
+}
 
 writeIco($faviconFrames, "{$public}/favicon.ico");
 say('wrote', 'public/favicon.ico');
@@ -493,7 +583,7 @@ copy("{$temp}/apple-touch.png", "{$public}/apple-touch-icon.png");
 say('wrote', 'public/apple-touch-icon.png');
 
 // Inspect the real pixels before calling any of this done.
-foreach ([16, 24, 32, 48, 64, 128, 192, 256, 512] as $px) {
+foreach (array_reverse($sizes) as $px) {
     $report = inspectPng($raster[$px]);
 
     if ($report['width'] !== $px || $report['height'] !== $px) {
@@ -523,32 +613,58 @@ if ($touch['width'] !== 180 || $touch['height'] !== 180 || $touch['corner_alpha'
 
 say('checked', 'apple-touch 180px opaque');
 
-$maskable = inspectPng("{$temp}/icon-maskable-512.png");
+foreach ([512, 192] as $px) {
+    $maskable = inspectPng("{$temp}/icon-maskable-{$px}.png");
 
-if ($maskable['width'] !== 512 || $maskable['height'] !== 512 || $maskable['corner_alpha'] !== 0) {
-    fail('the maskable icon is not opaque 512 px');
+    if ($maskable['width'] !== $px || $maskable['height'] !== $px || $maskable['corner_alpha'] !== 0) {
+        fail("the maskable icon is not opaque {$px} px");
+    }
+
+    if ($maskable['coverage'] < 0.95) {
+        fail(sprintf('the %d px maskable icon leaves %.1f%% of its canvas unpainted', $px, (1 - $maskable['coverage']) * 100));
+    }
+
+    if ($maskable['white'] < 0.014) {
+        fail(sprintf('the %d px maskable icon has almost no book: %.2f%% white', $px, $maskable['white'] * 100));
+    }
+
+    $reach = safeZoneReach("{$temp}/icon-maskable-{$px}.png", true);
+
+    if ($reach > SAFE_ZONE) {
+        fail(sprintf('the %d px maskable book reaches %.1f%% from the centre, past the safe zone', $px, $reach * 100));
+    }
+
+    say('checked', sprintf('maskable %dpx opaque, ink %.1f%% book %.1f%%, book within %.1f%% of centre', $px, $maskable['coverage'] * 100, $maskable['white'] * 100, $reach * 100));
 }
 
-if ($maskable['coverage'] < 0.95) {
-    fail(sprintf('the maskable icon leaves %.1f%% of its canvas unpainted', (1 - $maskable['coverage']) * 100));
+$monochrome = inspectPng("{$temp}/icon-monochrome-512.png");
+
+if ($monochrome['width'] !== 512 || $monochrome['height'] !== 512 || $monochrome['corner_alpha'] < 120) {
+    fail('the monochrome icon is not a transparent 512 px canvas');
 }
 
-if ($maskable['white'] < 0.014) {
-    fail(sprintf('the maskable icon has almost no book: %.2f%% white', $maskable['white'] * 100));
+if ($monochrome['white'] < 0.014 || $monochrome['coverage'] > 0.2) {
+    fail(sprintf('the monochrome icon is not a book silhouette: ink %.1f%%, book %.1f%%', $monochrome['coverage'] * 100, $monochrome['white'] * 100));
 }
 
-say('checked', sprintf('maskable 512px opaque, ink %.1f%% book %.1f%%', $maskable['coverage'] * 100, $maskable['white'] * 100));
+$reach = safeZoneReach("{$temp}/icon-monochrome-512.png", false);
+
+if ($reach > SAFE_ZONE) {
+    fail(sprintf('the monochrome book reaches %.1f%% from the centre, past the safe zone', $reach * 100));
+}
+
+say('checked', sprintf('monochrome 512px transparent, ink %.1f%% book %.1f%%, ink within %.1f%% of centre', $monochrome['coverage'] * 100, $monochrome['white'] * 100, $reach * 100));
 
 $favicon32 = inspectPng("{$temp}/favicon-32.png");
 say('checked', sprintf('favicon 32px ink %.1f%% book %.1f%%', $favicon32['coverage'] * 100, $favicon32['white'] * 100));
 
 $frames = verifyIco("{$public}/favicon.ico");
 
-if ($frames !== [16, 24, 32, 48, 64, 128, 256]) {
+if ($frames !== $icoSizes) {
     fail('public/favicon.ico has the wrong frame order: '.implode('/', $frames));
 }
 
-say('checked', 'public/favicon.ico 16/24/32/48/64/128/256');
+say('checked', 'public/favicon.ico '.implode('/', $frames));
 
 removeTree($temp);
 say('done', 'temporary render files removed');

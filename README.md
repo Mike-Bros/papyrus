@@ -842,7 +842,7 @@ come from one vector, regenerated with:
 php packaging/make-icon.php
 ```
 
-That needs PHP 8.4 with GD and Chrome or Edge. The 16, 24 and 32 pixel frames are drawn for those
+That needs PHP 8.4 with GD and Chrome, Edge or Chromium. The 16, 20, 24, 32 and 40 pixel frames are drawn for those
 sizes rather than reduced from the 512, because a straight reduction of the book's 1.5 unit outline
 is a red tile with a grey smudge at tab size.
 
